@@ -173,4 +173,4 @@ To remove an app entirely, including all generations, their stored files, and it
 rugix-ctrl apps remove APP
 ```
 
-Removal first deactivates the app, including both generations of an interrupted or failed update. If a deactivation fails, the app stays installed, so that its workload does not keep running without the files that manage it. Fix the cause, for example, a failing orchestrator script, and run the command again. Until then, the app remains subject to [crash recovery](./internals#crash-recovery) at boot.
+Removal first deactivates the app, including both generations of an interrupted or failed update. If a deactivation fails, the app stays installed, so that its workload does not keep running without the files that manage it. Fix the cause, for example, a failing orchestrator script, and run the command again. Until then, the app remains subject to [crash recovery](./internals#crash-recovery) at boot. If the cause cannot be fixed, stop the workload by hand and delete the app's directory in the [apps directory](./internals#storage-layout).

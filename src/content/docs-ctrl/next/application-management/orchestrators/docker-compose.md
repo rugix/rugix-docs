@@ -153,6 +153,8 @@ The orchestrator drives Docker directly via `docker compose` and the Docker daem
 
 **Volumes:** `docker compose down` keeps named volumes, so their data survives updates and rollbacks like the data directory. `rugix-ctrl apps remove` keeps them as well. Remove them with `docker volume rm` if the data is no longer needed.
 
+**Failed teardown:** Deactivation only logs a warning if `docker compose down` fails, for example, because the Docker daemon is not running. Updates and `rugix-ctrl apps remove` then continue, so containers of the app may remain. Remove them with `docker compose --project-name APP down`.
+
 ## Health Checks
 
 During activation, `docker compose up` is called with `--wait`, which blocks until all containers with a [`healthcheck`](https://docs.docker.com/reference/compose-file/services/#healthcheck) are healthy. If any container fails its health check, activation fails and the previous generation is automatically rolled back. Containers without a `healthcheck` are considered ready as soon as they are running.
