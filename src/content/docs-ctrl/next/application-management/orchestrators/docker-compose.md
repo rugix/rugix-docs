@@ -55,11 +55,11 @@ or `docker` when using `--builder docker`).
 - `--builder` selects the builder for Compose `build:` entries. The default is `podman`; use `--builder docker` to build with Docker instead.
 - `--platform` targets the device architecture (e.g., `linux/arm64`, `linux/amd64`).
 - `--include` adds extra files or directories to the bundle.
-- `--components` adds component TOML or JSON files and directories to the bundle's compatibility metadata.
+- `--components` adds component TOML or JSON files and directories to the bundle's [compatibility metadata](../../../updates/compatibility), an experimental feature.
 - `--health-check-timeout` writes the Docker Compose health-check timeout into `app.toml`. The default is 120 seconds; use `0` to disable waiting.
 - `--config-schema` and `--config-default` include the app's optional [JSON configuration contract](../../configuration).
 - `--config-env NAME=JSON_POINTER` projects a selected JSON scalar into the Compose interpolation environment. The option may be repeated.
-- `--metadata-file` includes an app metadata JSON file as `app-meta.json`.
+- `--metadata-file` includes a JSON file as `app-meta.json`, which `rugix-ctrl apps list` and `rugix-ctrl apps info` report as the `metadata` of the generation.
 - `--disable-image-bundling` skips bundling container images, useful when devices pull images from a registry at runtime.
 - `--disable-pinning` keeps the Compose `image:` references as-is instead of rewriting them to Rugix-owned content tags. Images are still bundled under those original references. Deactivation does not remove them, because the references may also be used outside of the app.
 - `--image-location` selects where the device keeps the image tarballs: `store` (the default) keeps them in the [store](../../internals#stored-files), and `file` writes them as files into the generation directory. Use `file` while devices may roll back to a Rugix Ctrl version without the store, which cannot read images kept in the store.
@@ -134,7 +134,7 @@ When using `rugix-bundler apps pack docker-compose`, this structure is created a
 
 ## Lifecycle Operations
 
-The orchestrator drives Docker directly via `docker compose` and the Docker daemon. No service manager is involved.
+The orchestrator drives Docker directly via `docker compose` and the Docker daemon. No service manager is involved. The Compose project of an app has the name of the app, so its containers, networks, and volumes are named after the app, as with `docker compose --project-name APP`.
 
 | Operation  | Implementation                                                                 |
 | ---------- | ------------------------------------------------------------------------------ |
@@ -150,6 +150,8 @@ The orchestrator drives Docker directly via `docker compose` and the Docker daem
 **Boot behavior after `stop`:** `docker compose stop` stops the containers but does not remove them. Whether Docker restarts them on boot depends on the `restart` policy in the compose file. With `restart: always`, Docker restarts the containers automatically. With `restart: unless-stopped`, Docker remembers that the containers were explicitly stopped and does _not_ restart them.
 
 **Image removal on deactivation:** Deactivation removes the Rugix-owned content tags recorded in `images/rugix-images.json`, so images of old generations do not accumulate. Removing the last tag of an image deletes the image. Activation loads the images again from the generation directory or the store, so rollbacks and configuration changes work without a registry.
+
+**Volumes:** `docker compose down` keeps named volumes, so their data survives updates and rollbacks like the data directory. `rugix-ctrl apps remove` keeps them as well. Remove them with `docker volume rm` if the data is no longer needed.
 
 ## Health Checks
 

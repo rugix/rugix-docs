@@ -75,6 +75,7 @@ This command:
 **Options:**
 
 - `--include` adds extra files or directories to the bundle (e.g., binaries, configuration, data files that the orchestrator script needs).
+- `--metadata-file` includes a JSON file as `app-meta.json`, which `rugix-ctrl apps list` and `rugix-ctrl apps info` report as the `metadata` of the generation.
 - `--config-schema` and `--config-default` include the app's optional [JSON configuration contract](../../configuration).
 
 ### 3. Install on the Device

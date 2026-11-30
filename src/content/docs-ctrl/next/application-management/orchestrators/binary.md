@@ -50,6 +50,7 @@ This command:
 - `--service` specifies the systemd unit template.
 - `--include` adds extra files or directories to the bundle.
 - `--config-schema` and `--config-default` include the app's optional [JSON configuration contract](../../configuration).
+- `--metadata-file` includes a JSON file as `app-meta.json`, which `rugix-ctrl apps list` and `rugix-ctrl apps info` report as the `metadata` of the generation.
 
 ### 3. Install on the Device
 
@@ -85,6 +86,8 @@ The generation directory must contain:
 | start      | Runs `systemctl start`.                                                                                                                                                                                |
 | stop       | Runs `systemctl stop`.                                                                                                                                                                                 |
 | logs       | Runs `journalctl --unit` for the service of the app (see Logs).                                                                                                                                        |
+
+**Activation and rollback:** Activation succeeds once `systemctl start` succeeds, and only a failed activation makes Rugix Ctrl roll back to the previous generation. When that happens depends on the service type. For `Type=simple`, the default, `systemctl start` succeeds as soon as systemd has forked the process, so a binary that crashes right after starting does not cause a rollback. With `Type=exec`, it also fails if the binary cannot be executed. With `Type=notify`, it waits until the service reports readiness with [`sd_notify`](https://www.freedesktop.org/software/systemd/man/latest/sd_notify.html) and fails if the service exits before.
 
 **Boot behavior after `stop`:** `systemctl stop` stops the service but does not disable it. The unit remains enabled via runtime symlinks, so systemd restarts the service on the next boot (once the unit has been restored and re-enabled by `restore-units`).
 

@@ -3,7 +3,7 @@ title: Reference
 order: 20
 ---
 
-This page documents the technical internals of Rugix Apps: app and generation state machines, storage layout, bundle format, app manifest, format versions, stored files, systemd integration, crash recovery, and the CLI reference. For an introduction, start with [Application Management](../).
+This page documents the technical internals of Rugix Apps: app and generation state machines, storage layout, bundle format, app manifest, format versions, stored files, systemd integration, crash recovery, the CLI reference, and which of these interfaces are stable. For an introduction, start with [Application Management](../).
 
 ## App State Machine
 
@@ -282,3 +282,16 @@ Recovery also reconciles each app's `current` symlink with its persisted lifecyc
 | `rugix-ctrl apps service-manager systemd restore-units`     | Restore app units into systemd (for boot).                                                                                |
 
 Without `--generation`, `apps files` and `apps cat` use the active generation. Both read the state directory directly and therefore require root privileges. The [store reference](../../reference/store#commands) describes the `rugix-ctrl store` commands.
+
+## Stability
+
+Rugix Apps is stable since Rugix Ctrl 1.5. Later versions keep the following interfaces compatible, so that apps, scripts, and management tools built on them keep working:
+
+- The commands in the [CLI reference](#cli-reference) and their JSON output, which the [published JSON Schemas](https://github.com/rugix/rugix/tree/main/schemas) describe.
+- The `rugix-bundler apps pack` commands, the `app-file` and `app-archive` payloads, and version 1 of the [app manifest](#app-manifest).
+- The interfaces between Rugix Ctrl and workloads: the operations, environment variables, and status output of the [generic orchestrator](../orchestrators/generic), the placeholders and the unit name `rugix-app-APP.service` of the [binary orchestrator](../orchestrators/binary), and the environment variables and the `x-rugix` extension of the [Docker Compose orchestrator](../orchestrators/docker-compose).
+- The `current` symlink and the `data/` directory of an app. The other files in the app directory are internal; use `rugix-ctrl apps info` to inspect an app.
+
+New versions may add commands, options, and manifest fields, and add fields and values to the JSON output. Tools that read the output should therefore ignore fields they do not know and handle unknown values, for example, of the `state` of an app's status or lifecycle.
+
+[Compatibility checks](../../updates/compatibility) remain experimental. This includes the compatibility metadata in `.rugix/components`, the `--components` option of `rugix-bundler apps pack`, and which operations the checks reject. The `--skip-compatibility-check` option of the app commands is stable.
