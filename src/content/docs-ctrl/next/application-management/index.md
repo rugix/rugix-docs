@@ -173,4 +173,8 @@ To remove an app entirely, including all generations, their stored files, and it
 rugix-ctrl apps remove APP
 ```
 
-Removal first deactivates the app, including both generations of an interrupted or failed update. If a deactivation fails, the app stays installed, so that its workload does not keep running without the files that manage it. Fix the cause, for example, a failing orchestrator script, and run the command again. Until then, the app remains subject to [crash recovery](./internals#crash-recovery) at boot. If the cause cannot be fixed, stop the workload by hand, delete the app's directory in the [apps directory](./internals#storage-layout), and run `rugix-ctrl apps gc` to delete its stored files.
+Removal first deactivates the app, including both generations of an interrupted or failed update. If a deactivation fails, the app stays installed, so that its workload does not keep running without the files that manage it. Fix the cause, for example, a failing orchestrator script, and run the command again. Until then, the app remains subject to [crash recovery](./internals#crash-recovery) at boot. If the cause cannot be fixed, remove the app by hand:
+
+1. Stop the workload. For a binary app, also delete its unit from `/run/systemd/system` and run `systemctl daemon-reload`.
+2. Delete the app's directory in the [apps directory](./internals#storage-layout).
+3. Run `rugix-ctrl apps gc` to delete the app's stored files.
