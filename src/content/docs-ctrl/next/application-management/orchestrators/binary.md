@@ -50,7 +50,7 @@ This command:
 - `--service` specifies the systemd unit template.
 - `--include` adds extra files or directories to the bundle.
 - `--config-schema` and `--config-default` include the app's optional [JSON configuration contract](../../configuration).
-- `--metadata-file` includes a JSON file as `app-meta.json`, which `rugix-ctrl apps list` and `rugix-ctrl apps info` report as the `metadata` of the generation.
+- `--metadata-file` includes a JSON file as `app-meta.json`, which `rugix-ctrl apps info` reports as the `metadata` of the generation. `rugix-ctrl apps list` reports it for the active generation.
 
 ### 3. Install on the Device
 

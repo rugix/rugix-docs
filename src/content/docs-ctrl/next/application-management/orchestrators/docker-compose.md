@@ -59,7 +59,7 @@ or `docker` when using `--builder docker`).
 - `--health-check-timeout` writes the Docker Compose health-check timeout into `app.toml`. The default is 120 seconds; use `0` to disable waiting.
 - `--config-schema` and `--config-default` include the app's optional [JSON configuration contract](../../configuration).
 - `--config-env NAME=JSON_POINTER` projects a selected JSON scalar into the Compose interpolation environment. The option may be repeated.
-- `--metadata-file` includes a JSON file as `app-meta.json`, which `rugix-ctrl apps list` and `rugix-ctrl apps info` report as the `metadata` of the generation.
+- `--metadata-file` includes a JSON file as `app-meta.json`, which `rugix-ctrl apps info` reports as the `metadata` of the generation. `rugix-ctrl apps list` reports it for the active generation.
 - `--disable-image-bundling` skips bundling container images, useful when devices pull images from a registry at runtime.
 - `--disable-pinning` keeps the Compose `image:` references as-is instead of rewriting them to Rugix-owned content tags. Images are still bundled under those original references. Deactivation does not remove them, because the references may also be used outside of the app.
 - `--image-location` selects where the device keeps the image tarballs: `store` (the default) keeps them in the [store](../../internals#stored-files), and `file` writes them as files into the generation directory. Use `file` while devices may roll back to a Rugix Ctrl version without the store, which cannot read images kept in the store.
@@ -134,7 +134,7 @@ When using `rugix-bundler apps pack docker-compose`, this structure is created a
 
 ## Lifecycle Operations
 
-The orchestrator drives Docker directly via `docker compose` and the Docker daemon. No service manager is involved. The Compose project of an app has the name of the app, so its containers, networks, and volumes are named after the app, as with `docker compose --project-name APP`.
+The orchestrator drives Docker directly via `docker compose` and the Docker daemon. No service manager is involved. The Compose project of an app has the name of the app, so its containers, networks, and volumes are named after the app, as with `docker compose --project-name APP`. Compose requires project names to start with a letter or a digit, and app names cannot start with a digit, so the name of a Docker Compose app must start with a letter.
 
 | Operation  | Implementation                                                                 |
 | ---------- | ------------------------------------------------------------------------------ |

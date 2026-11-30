@@ -143,7 +143,7 @@ rugix-ctrl apps list
 rugix-ctrl apps info APP
 ```
 
-Both report two different things about an app, and it is worth keeping them apart. The **status** is the live state of the workload, observed from the orchestrator every time you ask: whether containers are running, healthy, or gone. The **lifecycle** state is what Rugix persisted about the app itself: which generation and configuration revision are deployed, and whether a transition needs recovery. An app can be lifecycle-active while its status reports `failed`, which is exactly the case where a workload crashed without Rugix having changed anything.
+`apps list` reports the **status** of each app, and `apps info` also reports its **lifecycle** state. The two are worth keeping apart. The status is the live state of the workload, observed from the orchestrator every time you ask: whether containers are running, healthy, or gone. The lifecycle state is what Rugix persisted about the app itself: which generation and configuration revision are deployed, and whether a transition needs recovery. An app can be lifecycle-active while its status reports `failed`, which is exactly the case where a workload crashed without Rugix having changed anything.
 
 ## Reading Logs
 

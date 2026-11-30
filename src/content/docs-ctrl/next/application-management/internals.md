@@ -105,7 +105,7 @@ There are currently two app payload types:
 - **`app-file`**: delivers a single file into the generation directory or the [store](#stored-files).
   - **`app`**: the app name.
   - **`path`**: the relative path within the generation directory where the file should be placed.
-  - **`mode`**: optional Unix file mode, for example `755` for executables. Rugix Ctrl rejects a bundle that sets `mode` for a stored file.
+  - **`mode`**: optional Unix file mode as an integer, for example `0o755` for executables. Rugix Ctrl rejects a bundle that sets `mode` for a stored file.
   - **`store`**: optional, keeps the file in the [store](#stored-files) instead of the generation directory when `true`.
 - **`app-archive`**: delivers a tar archive that is extracted into the generation directory.
   - **`app`**: the app name.
@@ -257,29 +257,30 @@ Recovery also reconciles each app's `current` symlink with its persisted lifecyc
 
 ## CLI Reference
 
-| Command                                                     | Description                                                                                                               |
-| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `rugix-ctrl apps install BUNDLE [--config FILE]`            | Install an app from a bundle (`-` for stdin).                                                                             |
-| `rugix-ctrl apps install BUNDLE --no-activate`              | Install a generation without activating it.                                                                               |
-| `rugix-ctrl apps install BUNDLE --origin JSON`              | Install an app and record the origin of the new generation.                                                               |
-| `rugix-ctrl apps list`                                      | List all installed apps with status.                                                                                      |
-| `rugix-ctrl apps info APP`                                  | Show details for an app.                                                                                                  |
-| `rugix-ctrl apps logs APP [--lines N] [--json]`             | Print the most recent [log records](../logs) of an app's workload.                                                        |
-| `rugix-ctrl apps config get APP`                            | Print the effective JSON configuration.                                                                                   |
-| `rugix-ctrl apps config schema APP`                         | Print the app's JSON Schema.                                                                                              |
-| `rugix-ctrl apps config set APP [SOURCE]`                   | Validate, store, and apply JSON configuration.                                                                            |
-| `rugix-ctrl apps activate APP [GENERATION] [--config FILE]` | Activate a generation (starts the app).                                                                                   |
-| `rugix-ctrl apps deactivate APP`                            | Deactivate the current generation (stops it).                                                                             |
-| `rugix-ctrl apps start APP`                                 | Start the workload of an active app.                                                                                      |
-| `rugix-ctrl apps stop APP`                                  | Stop the workload without deactivating.                                                                                   |
-| `rugix-ctrl apps rollback APP`                              | Roll back to the previous generation.                                                                                     |
-| `rugix-ctrl apps remove APP`                                | Remove an app entirely.                                                                                                   |
-| `rugix-ctrl apps generations APP`                           | List all generations.                                                                                                     |
-| `rugix-ctrl apps files APP [--generation N]`                | List the files that `app-file` payloads delivered to a generation and whether they are stored.                            |
-| `rugix-ctrl apps cat APP PATH [--generation N]`             | Write a file of a generation to stdout, wherever it is kept.                                                              |
-| `rugix-ctrl apps gc [APP] [--keep N]`                       | Garbage collect old generations and unreferenced configuration revisions, and delete stored files of removed generations. |
-| `rugix-ctrl apps recover`                                   | Recover interrupted transitions for all apps.                                                                             |
-| `rugix-ctrl apps service-manager systemd restore-units`     | Restore app units into systemd (for boot).                                                                                |
+| Command                                                                        | Description                                                                                                               |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| `rugix-ctrl apps install BUNDLE [--config FILE]`                               | Install an app from a bundle (`-` for stdin).                                                                             |
+| `rugix-ctrl apps install BUNDLE --no-activate`                                 | Install a generation without activating it.                                                                               |
+| `rugix-ctrl apps install BUNDLE --origin JSON`                                 | Install an app and record the origin of the new generation.                                                               |
+| `rugix-ctrl apps list`                                                         | List all installed apps with status.                                                                                      |
+| `rugix-ctrl apps info APP`                                                     | Show details for an app.                                                                                                  |
+| `rugix-ctrl apps logs APP [--lines N] [--json]`                                | Print the most recent [log records](../logs) of an app's workload.                                                        |
+| `rugix-ctrl apps config get APP`                                               | Print the effective JSON configuration.                                                                                   |
+| `rugix-ctrl apps config schema APP`                                            | Print the app's JSON Schema.                                                                                              |
+| `rugix-ctrl apps config set APP [SOURCE]`                                      | Validate, store, and apply JSON configuration.                                                                            |
+| `rugix-ctrl apps activate APP [GENERATION] [--config FILE]`                    | Activate a generation (starts the app).                                                                                   |
+| `rugix-ctrl apps deactivate APP`                                               | Deactivate the current generation (stops it).                                                                             |
+| `rugix-ctrl apps start APP`                                                    | Start the workload of an active app.                                                                                      |
+| `rugix-ctrl apps stop APP`                                                     | Stop the workload without deactivating.                                                                                   |
+| `rugix-ctrl apps rollback APP`                                                 | Roll back to the previous generation.                                                                                     |
+| `rugix-ctrl apps remove APP`                                                   | Remove an app entirely.                                                                                                   |
+| `rugix-ctrl apps generations APP`                                              | List all generations.                                                                                                     |
+| `rugix-ctrl apps files APP [--generation N]`                                   | List the files that `app-file` payloads delivered to a generation and whether they are stored.                            |
+| `rugix-ctrl apps cat APP PATH [--generation N]`                                | Write a file of a generation to stdout, wherever it is kept.                                                              |
+| `rugix-ctrl apps gc [APP] [--keep N]`                                          | Garbage collect old generations and unreferenced configuration revisions, and delete stored files of removed generations. |
+| `rugix-ctrl apps recover`                                                      | Recover interrupted transitions for all apps.                                                                             |
+| `rugix-ctrl apps service-manager systemd restore-units`                        | Restore app units into systemd (for boot).                                                                                |
+| `rugix-ctrl apps create-index APP CHUNKER HASH [--path PATH] [--generation N]` | Create block indices for the `app-file` payloads of a generation, which later delta updates use to reuse their blocks.    |
 
 Without `--generation`, `apps files` and `apps cat` use the active generation. Both read the state directory directly and therefore require root privileges. The [store reference](../../reference/store#commands) describes the `rugix-ctrl store` commands.
 
@@ -287,11 +288,11 @@ Without `--generation`, `apps files` and `apps cat` use the active generation. B
 
 Rugix Apps is stable since Rugix Ctrl 1.5. Later versions keep the following interfaces compatible, so that apps, scripts, and management tools built on them keep working:
 
-- The commands in the [CLI reference](#cli-reference) and their JSON output, which the [published JSON Schemas](https://github.com/rugix/rugix/tree/main/schemas) describe.
+- The commands in the [CLI reference](#cli-reference) and their JSON output, which the [published JSON Schemas](https://github.com/rugix/rugix/tree/main/schemas) describe, and the `service-manager` setting in `/etc/rugix/apps.toml`.
 - The `rugix-bundler apps pack` commands, the `app-file` and `app-archive` payloads, and version 1 of the [app manifest](#app-manifest).
 - The interfaces between Rugix Ctrl and workloads: the operations, environment variables, and status output of the [generic orchestrator](../orchestrators/generic), the placeholders and the unit name `rugix-app-APP.service` of the [binary orchestrator](../orchestrators/binary), and the environment variables and the `x-rugix` extension of the [Docker Compose orchestrator](../orchestrators/docker-compose).
-- The `current` symlink and the `data/` directory of an app. The other files in the app directory are internal; use `rugix-ctrl apps info` to inspect an app.
+- The location of the [apps directory](#storage-layout), and the `current` symlink and the `data/` directory of each app. The other files in an app's directory are internal; use `rugix-ctrl apps info` to inspect an app.
 
 New versions may add commands, options, and manifest fields, and add fields and values to the JSON output. Tools that read the output should therefore ignore fields they do not know and handle unknown values, for example, of the `state` of an app's status or lifecycle.
 
-[Compatibility checks](../../updates/compatibility) remain experimental. This includes the compatibility metadata in `.rugix/components`, the `--components` option of `rugix-bundler apps pack`, and which operations the checks reject. The `--skip-compatibility-check` option of the app commands is stable.
+[Compatibility checks](../../updates/compatibility) remain experimental, including the `--components` option of `rugix-bundler apps pack` and which operations the checks reject. The `--skip-compatibility-check` option of the app commands is stable. Generations keep compatibility metadata and health definitions in `.rugix/components` and `.rugix/health/nodes`. The [System Runtime Specification](../../reference/system-runtime/), which defines their format, is still a draft. Their location is stable, so the [discovery of Rugix Apps](../../reference/system-runtime/discovery#discovering-rugix-apps) keeps working.
