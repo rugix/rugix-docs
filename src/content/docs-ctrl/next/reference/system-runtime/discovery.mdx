@@ -44,44 +44,26 @@ The standard directories for status records and metric samples exist only below 
 
 Each record is a regular file with the extension `.json` that contains exactly one record of the directory's kind. The file name is up to the publisher. Writers omit optional fields that are not set.
 
-Readers may load a file at any moment, including while it is being written. To prevent them from reading a partially written file, write the record to a temporary file with a different extension in the same directory, then rename it to its final name. Renaming within a directory replaces a file atomically. There are no transactions across files, so a reader may see a new version of one file and an old version of another.
+Use the `system-runtime` command-line tool to publish the result immediately after a check or measurement. For example, after `pg_isready` confirms that PostgreSQL accepts connections, publish a status record for the `app.telemetry.postgres` node:
 
-For example, the following script checks with `pg_isready` whether PostgreSQL accepts connections and publishes the result as a status record for the `app.telemetry.postgres` node from [Health](../health#observed-nodes-and-status-records). A systemd timer can run it every 5 seconds:
-
-```shell
-#!/bin/sh
-# Take the time before running the check, so that a slow check does
-# not extend the validity of its result. /proc/uptime contains the
-# boot-time clock in seconds.
-boot_id=$(cat /proc/sys/kernel/random/boot_id)
-observed_at_ms=$(awk '{ printf "%.0f", $1 * 1000 }' /proc/uptime)
-
-if pg_isready -q -h 127.0.0.1 -p 5432; then
-    answer=Yes message="Accepting connections"
-else
-    answer=No message="Not accepting connections"
-fi
-
-dir=/run/system-runtime/health/status
-mkdir -p "$dir" || exit 1
-tmp=$(mktemp "$dir/.app.telemetry.postgres.XXXXXX") || exit 1
-trap 'rm -f "$tmp"' EXIT
-cat > "$tmp" <<EOF || exit 1
-{
-  "id": "app.telemetry.postgres",
-  "owner": "rugix.apps.telemetry",
-  "usable": "$answer",
-  "healthy": "$answer",
-  "bootId": "$boot_id",
-  "observedAtMs": $observed_at_ms,
-  "maxAgeMs": 15000,
-  "message": "$message"
-}
-EOF
-mv "$tmp" "$dir/app.telemetry.postgres.json"
+```sh
+system-runtime status publish app.telemetry.postgres \
+  --owner rugix.apps.telemetry --usable yes --healthy yes \
+  --max-age 15s --message "Accepting connections"
 ```
 
-Each status record and each metric sample has exactly one publisher. The directories do not authenticate publishers, so restrict write access to them. To let an unprivileged service publish its records without giving it access to the records of other services, give the service a directory of its own and add it with a [directory configuration](#adding-directories).
+To publish a measurement, pass the value in the unit declared by the metric definition. For example, publish 72.5 °C for the `cpu.temperature` metric:
+
+```sh
+system-runtime metric publish cpu.temperature \
+  --owner rugix.system --value 72.5 --max-age 5s
+```
+
+Both commands record the current boot ID and boot-time clock and atomically replace their previous record for the same ID in the same directory. Use `--owner` to match the node or metric definition's owner, if it declares one, and `--tag` to match its expected tag. To keep evidence fresh, repeat the check or measurement and publish it before its record expires. If you switch from a publisher that used a different file for the same ID, remove the old file so readers find a single record.
+
+Readers may load a file at any moment, including while it is being written. When publishing files directly, write each record to a temporary file with a different extension in the same directory, then rename it to its final name. This prevents readers from seeing a partially written file. Renaming within a directory replaces a file atomically. There are no transactions across files, so a reader may see a new version of one file and an old version of another.
+
+Each status record and each metric sample has exactly one publisher. The directories do not authenticate publishers, so restrict write access to them. To let an unprivileged service publish its records without giving it access to the records of other services, give the service a directory of its own and add it with a [directory configuration](#adding-directories). Pass its absolute path with `--directory` when publishing.
 
 ## Reading Records
 
