@@ -62,7 +62,7 @@ As an example, consider a full [system update](../system-updates/) for a device 
 The manifest declares one payload per image, `boot.vfat` for the `boot` slot and `system.ext4` for the `system` slot, each with its own [block encoding](#block-encoding):
 
 ```toml
-#:schema https://raw.githubusercontent.com/rugix/rugix/refs/tags/v1.4.0/schemas/rugix-bundle-manifest.schema.json
+#:schema https://raw.githubusercontent.com/rugix/rugix/refs/heads/main/schemas/rugix-bundle-manifest.schema.json
 
 update-type = "full"
 
@@ -361,4 +361,4 @@ Here is the complete schema for the bundle manifest:
   initialDepth={1}
 />
 
-The schema is defined in [`manifest.sidex`](https://github.com/rugix/rugix/blob/v1.4.0/crates/libs/rugix-bundle/schemas/manifest.sidex).
+The schema is defined in [`manifest.sidex`](https://github.com/rugix/rugix/blob/main/crates/libs/rugix-bundle/schemas/manifest.sidex).

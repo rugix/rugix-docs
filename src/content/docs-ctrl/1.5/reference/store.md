@@ -53,4 +53,4 @@ Garbage collection waits until nothing else uses the store, that is, until no in
 | `rugix-ctrl store verify`        | Check that all referenced objects and chunks are intact. Fails with a non-zero exit status otherwise. |
 | `rugix-ctrl store gc`            | Remove refs that are no longer needed and delete objects and chunks that no ref reaches.              |
 
-The commands read the state directory directly and therefore require root privileges. Their JSON output is described by published [JSON Schemas](https://github.com/rugix/rugix/tree/v1.4.0/schemas).
+The commands read the state directory directly and therefore require root privileges. Their JSON output is described by published [JSON Schemas](https://github.com/rugix/rugix/tree/main/schemas).

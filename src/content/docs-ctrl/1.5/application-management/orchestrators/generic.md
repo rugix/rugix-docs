@@ -27,7 +27,7 @@ start_daemon() {
 
 stop_daemon() {
     if [ -f "$PID_FILE" ]; then
-        kill "$(cat "$PID_FILE")" 2>/dev/null
+        kill "$(cat "$PID_FILE")" 2>/dev/null || true
         rm -f "$PID_FILE"
     fi
 }
@@ -75,6 +75,7 @@ This command:
 **Options:**
 
 - `--include` adds extra files or directories to the bundle (e.g., binaries, configuration, data files that the orchestrator script needs).
+- `--metadata-file` includes a JSON file as `app-meta.json`, which `rugix-ctrl apps info` reports as the `metadata` of the generation. `rugix-ctrl apps list` reports it for the active generation.
 - `--config-schema` and `--config-default` include the app's optional [JSON configuration contract](../../configuration).
 
 ### 3. Install on the Device
@@ -152,6 +153,28 @@ The `status` operation must print a JSON object to stdout:
 If the script exits with a non-zero status or produces invalid JSON, the status is reported as unknown.
 
 **Boot behavior after `stop`:** Entirely determined by the script. If the script simply kills a process, the process will not restart on boot unless the `activate` operation is re-run. Since Rugix only re-runs activation during [crash recovery](../../internals#crash-recovery), a stopped workload typically stays stopped across reboots.
+
+The optional `logs` operation prints the logs of the workload, as described in the next section.
+
+## Logs
+
+[`rugix-ctrl apps logs`](../../logs) runs the `logs` operation of the script, which prints the logs of the workload to stdout, one record per line. Rugix Ctrl passes the selection of records in additional environment variables:
+
+| Variable           | Description                                                                       |
+| ------------------ | --------------------------------------------------------------------------------- |
+| `RUGIX_LOGS_LINES` | Maximum number of records. The script should print the most recent ones.          |
+| `RUGIX_LOGS_SINCE` | Only records logged at or after this time are selected, in RFC 3339, when given.  |
+| `RUGIX_LOGS_UNTIL` | Only records logged at or before this time are selected, in RFC 3339, when given. |
+
+Each line is either a log record as a JSON object, in the [format that `apps logs --json` prints](../../logs#log-records), or a plain line that becomes the message of a record. Plain lines are subject to the app's [log format](../../logs#structured-logs). The script should print the records in chronological order, because Rugix Ctrl keeps their order. Rugix Ctrl applies the selection to the printed records again, so a script may print more records than selected, for example, if it cannot filter by time. A non-zero exit code fails `rugix-ctrl apps logs` with the script's stderr in the error message.
+
+For example, a workload that appends its output to a file in the data directory can implement the operation with `tail`:
+
+```bash
+logs)
+    tail -n "$RUGIX_LOGS_LINES" "$RUGIX_APP_DATA_DIR/app.log"
+    ;;
+```
 
 ## Idempotency and Recovery
 
