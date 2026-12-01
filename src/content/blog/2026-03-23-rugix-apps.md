@@ -15,6 +15,10 @@ In this article, we discuss the challenges of deploying and managing application
 
 <!-- truncate -->
 
+:::note[Update]
+Rugix Apps has been stable since [Rugix Ctrl 1.5](https://github.com/rugix/rugix/releases/tag/v1.5.0). This article describes it as experimental, as it was at the time of writing. For a broader introduction to running containers on embedded devices, see [Docker Containers on Embedded Linux: A Practical Guide](/blog/docker-containers-embedded-linux).
+:::
+
 ## The Challenges
 
 As outlined above, different devices in a fleet often need different workloads on top of a shared base system as baking everything into the system image does not scale. But even once you decouple application deployment from system updates, you face a set of challenges that are easy to underestimate.
