@@ -149,6 +149,20 @@ systemd-boot menu timeout in seconds.
 
 <dt>
 
+`boot-efi-source`
+
+</dt>
+<dd>
+
+Default: `"bakery"`
+
+Origin of systemd-boot and the UKI's EFI stub: bakery or rootfs. With rootfs,
+the root filesystem must provide usr/lib/systemd/boot/efi.
+
+</dd>
+
+<dt>
+
 `signing-time`
 
 </dt>
@@ -462,6 +476,13 @@ overrides, remaining release inputs, signing policy, outputs, and
 match the generic EFI composition. The wrapper forwards its `efi-signer` and
 `bundle-signer` rule parameters to it, so you can sign with an HSM or a KMS as
 described in [its signer documentation](../image-efi-verified/#signers).
+
+Set `boot-efi-source` to `rootfs` to take systemd-boot and the UKI's EFI stub
+from the root filesystem instead of Rugix Bakery, as described in
+[Take systemd-boot and the EFI Stub from the Root Filesystem](../image-efi-verified/#take-systemd-boot-and-the-efi-stub-from-the-root-filesystem).
+On Debian 13 (trixie), the setup recipe does not install the `systemd-boot-efi`
+package that provides them. Add it to your layer, for example with a `packages`
+step in a project recipe.
 
 ## Customize Boot Settings
 

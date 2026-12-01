@@ -19,7 +19,7 @@ Artifact transformations and compositions supplied by this repository.
 </dt>
 <dd>
 
-Select the installed systemd EFI stub for an explicit architecture.
+Select an unsigned systemd EFI stub from Rugix Bakery or a root filesystem.
 
 </dd>
 
@@ -52,7 +52,8 @@ Select one installed Debian kernel and its exact version.
 </dt>
 <dd>
 
-Select the installed systemd-boot executable for an explicit architecture.
+Select an unsigned systemd-boot executable from Rugix Bakery or a root
+filesystem.
 
 </dd>
 

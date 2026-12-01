@@ -53,7 +53,8 @@ Kind: directory
 Default: `{"tree":{}}`
 
 Authenticated variables PK.auth, KEK.auth, and db.auth that systemd-boot enrolls
-in Setup Mode. Empty by default, disabling enrollment.
+in Setup Mode. Requires systemd-boot 252 or later. Empty by default, disabling
+enrollment.
 
 </dd>
 
@@ -164,7 +165,9 @@ filesystem holding this tree needs capacity for both UKIs.
 If the optional `secure-boot-keys` directory is not empty, it must contain
 exactly `PK.auth`, `KEK.auth`, and `db.auth`. The rule installs them at
 `loader/keys/auto/` and sets `secure-boot-enroll force`, so systemd-boot enrolls
-them when the firmware is in Setup Mode.
+them when the firmware is in Setup Mode. Older systemd-boot releases ignore this
+setting, so with keys, the rule fails unless the bootloader identifies itself as
+systemd-boot 252 or later.
 [`core/image-efi-verified`](../image-efi-verified/#enroll-secure-boot-keys)
 explains the enrollment.
 
