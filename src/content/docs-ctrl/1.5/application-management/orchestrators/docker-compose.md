@@ -55,11 +55,11 @@ or `docker` when using `--builder docker`).
 - `--builder` selects the builder for Compose `build:` entries. The default is `podman`; use `--builder docker` to build with Docker instead.
 - `--platform` targets the device architecture (e.g., `linux/arm64`, `linux/amd64`).
 - `--include` adds extra files or directories to the bundle.
-- `--components` adds component TOML or JSON files and directories to the bundle's compatibility metadata.
+- `--components` adds component TOML or JSON files and directories to the bundle's [compatibility metadata](../../../updates/compatibility), an experimental feature.
 - `--health-check-timeout` writes the Docker Compose health-check timeout into `app.toml`. The default is 120 seconds; use `0` to disable waiting.
 - `--config-schema` and `--config-default` include the app's optional [JSON configuration contract](../../configuration).
 - `--config-env NAME=JSON_POINTER` projects a selected JSON scalar into the Compose interpolation environment. The option may be repeated.
-- `--metadata-file` includes an app metadata JSON file as `app-meta.json`.
+- `--metadata-file` includes a JSON file as `app-meta.json`, which `rugix-ctrl apps info` reports as the `metadata` of the generation. `rugix-ctrl apps list` reports it for the active generation.
 - `--disable-image-bundling` skips bundling container images, useful when devices pull images from a registry at runtime.
 - `--disable-pinning` keeps the Compose `image:` references as-is instead of rewriting them to Rugix-owned content tags. Images are still bundled under those original references. Deactivation does not remove them, because the references may also be used outside of the app.
 - `--image-location` selects where the device keeps the image tarballs: `store` (the default) keeps them in the [store](../../internals#stored-files), and `file` writes them as files into the generation directory. Use `file` while devices may roll back to a Rugix Ctrl version without the store, which cannot read images kept in the store.
@@ -105,7 +105,7 @@ payload. With `--disable-pinning`, provide a Compose `image` tag to retain.
 For Nix builds, the Rugix flake exports `lib.mkComposeBundle`. It accepts Compose
 configuration and one image archive derivation per service, supplies Skopeo and
 Bundler, and produces the bundle plus its verification hash. See the
-[Nix helper documentation](https://github.com/rugix/rugix/blob/v1.4.0/nix/compose-bundle.md)
+[Nix helper documentation](https://github.com/rugix/rugix/blob/main/nix/compose-bundle.md)
 for an example and the argument reference.
 
 ### 3. Install on the Device
@@ -134,7 +134,7 @@ When using `rugix-bundler apps pack docker-compose`, this structure is created a
 
 ## Lifecycle Operations
 
-The orchestrator drives Docker directly via `docker compose` and the Docker daemon. No service manager is involved.
+The orchestrator drives Docker directly via `docker compose` and the Docker daemon. No service manager is involved. The Compose project of an app has the name of the app, so its containers, networks, and volumes are named after the app, as with `docker compose --project-name APP`. Compose requires project names to start with a letter or a digit, and app names cannot start with a digit, so the name of a Docker Compose app must start with a letter.
 
 | Operation  | Implementation                                                                 |
 | ---------- | ------------------------------------------------------------------------------ |
@@ -143,12 +143,17 @@ The orchestrator drives Docker directly via `docker compose` and the Docker daem
 | deactivate | Runs `docker compose down`, then removes Rugix-owned image tags.               |
 | start      | Runs `docker compose up -d --wait` (without image loading).                    |
 | stop       | Runs `docker compose stop`.                                                    |
+| logs       | Runs `docker logs` for each container of the app (see Logs).                   |
 
 **Boot behavior:** Rugix Ctrl does not start Docker Compose apps at boot. Docker restarts the containers of an active app after a reboot only if their services set a `restart` policy, such as `restart: unless-stopped`. Without one, the app stays stopped until `rugix-ctrl apps start` starts it.
 
 **Boot behavior after `stop`:** `docker compose stop` stops the containers but does not remove them. Whether Docker restarts them on boot depends on the `restart` policy in the compose file. With `restart: always`, Docker restarts the containers automatically. With `restart: unless-stopped`, Docker remembers that the containers were explicitly stopped and does _not_ restart them.
 
 **Image removal on deactivation:** Deactivation removes the Rugix-owned content tags recorded in `images/rugix-images.json`, so images of old generations do not accumulate. Removing the last tag of an image deletes the image. Activation loads the images again from the generation directory or the store, so rollbacks and configuration changes work without a registry.
+
+**Volumes:** `docker compose down` keeps named volumes, so their data survives updates and rollbacks like the data directory. `rugix-ctrl apps remove` keeps them as well. Remove them with `docker volume rm` if the data is no longer needed.
+
+**Failed teardown:** Deactivation only logs a warning if `docker compose down` fails, for example, because the Docker daemon is not running. Updates and `rugix-ctrl apps remove` then continue, so containers of the app may remain. Remove them with `docker compose --project-name APP down`.
 
 ## Health Checks
 
@@ -164,6 +169,12 @@ timeout = 120
 ```
 
 Set `timeout` to `0` to disable waiting for health checks entirely (activation succeeds as soon as the containers are started).
+
+## Logs
+
+[`rugix-ctrl apps logs`](../../logs) reads the output of each container of the app's Compose project with `docker logs`, including containers that have stopped. The `source` of a record is the Compose service of its container, `stream` is the stream to which the container wrote it, and `generation` is the generation whose `docker-compose.yml` created the container.
+
+Docker deletes the logs of a container together with the container. Deactivation runs `docker compose down`, which removes the containers, and every update, rollback, and configuration change deactivates the previous generation. Its logs are therefore gone afterwards, unless a [logging driver](https://docs.docker.com/engine/logging/configure/), such as `journald`, keeps them elsewhere. When activation fails, Rugix Ctrl saves the 500 most recent log records of the containers to `.rugix/activation-logs.jsonl` in the generation directory before it removes them. `rugix-ctrl apps logs` includes these records until the generation is removed, so the output of a failed update remains available after the rollback. Another failed activation of the same generation replaces them. Rugix Ctrl also saves the state and the recent output of the containers to `.rugix/activation-diagnostics.log`.
 
 ## Environment Variables
 
@@ -204,5 +215,5 @@ Only strings, numbers, and booleans can be projected. A missing or `null` value 
 The Rugix flake exports `nixosModules.rugix` for app recovery and daemon services.
 Enabling `services.rugix.apps.dockerCompose.enable` also enables Rugix and Docker
 and declares the Compose runtime component. See the
-[NixOS module guide](https://github.com/rugix/rugix/blob/v1.4.0/nix/nixos-module.md)
+[NixOS module guide](https://github.com/rugix/rugix/blob/main/nix/nixos-module.md)
 for a configuration example.
