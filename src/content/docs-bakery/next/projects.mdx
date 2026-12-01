@@ -86,7 +86,9 @@ To initialize a project from one of these templates, add its name, for example,
 
 Rugix Bakery uses the repository's default branch. To use a specific version of
 the templates, select a tag, branch, or commit with `--template-rev`, for
-example, `--template-rev v1.0.0`.
+example, `--template-rev v1.0.0`. Rugix Bakery resolves the given name as a tag
+first, then as a branch, and finally as a commit. If a tag and a branch share a
+name, Rugix Bakery uses the tag.
 
 The names and descriptions that `init` lists come from a `rugix-templates.toml`
 file at the repository root. Each table in this file declares a template. The
