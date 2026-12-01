@@ -5,7 +5,7 @@ order: 4
 
 import { SidexViewer } from "@silitics/astro-sidex-viewer"
 import "@silitics/astro-sidex-viewer/styles.css"
-import systemRuntimeIr from "../../../../../schemas/system-runtime-ir.json"
+import systemRuntimeIr from "../../../../../schemas/system-runtime-next-ir.json"
 
 On Linux, the system image, apps, and services publish their records as JSON files in standard directories, and tools read the records from there. For example, on the gateway from the [overview](../), the system image ships its component declaration as `/usr/lib/system-runtime/components/system.gateway-os.json`, and a service of the telemetry app writes the result of its latest database check to `/run/system-runtime/health/status/app.telemetry.postgres.json`. This page describes where the files go, how to write them, how readers find and combine them, and how to send health information to another system.
 
@@ -38,11 +38,11 @@ The three locations for definitions follow common Linux conventions:
 - `/etc/system-runtime` holds records specific to a device, such as records that an administrator adds for a single device.
 - `/run/system-runtime` holds records generated at runtime, such as the board revision that a service reads from the hardware at boot. It is typically on a temporary filesystem and empty after every boot.
 
-The standard directories for status records and metric samples exist only below `/run/system-runtime`, because these records are only valid during the boot in which they were published. Directory configurations add further directories, for example, those of apps, as described in [Adding Directories](#adding-directories).
+The standard directories for status records and metric samples exist only below `/run/system-runtime`, because these records are only valid during the boot in which they were taken. Directory configurations add further directories, for example, those of apps, as described in [Adding Directories](#adding-directories).
 
 ## Publishing Records
 
-Each record is a regular file with the extension `.json` that contains exactly one record of the directory's kind. The file name is up to the publisher; the record's ID determines its identity. Writers omit optional fields that are not set.
+Each record is a regular file with the extension `.json` that contains exactly one record of the directory's kind. The file name is up to the publisher. Writers omit optional fields that are not set.
 
 Readers may load a file at any moment, including while it is being written. To prevent them from reading a partially written file, write the record to a temporary file with a different extension in the same directory, then rename it to its final name. Renaming within a directory replaces a file atomically. There are no transactions across files, so a reader may see a new version of one file and an old version of another.
 
@@ -57,43 +57,46 @@ boot_id=$(cat /proc/sys/kernel/random/boot_id)
 observed_at_ms=$(awk '{ printf "%.0f", $1 * 1000 }' /proc/uptime)
 
 if pg_isready -q -h 127.0.0.1 -p 5432; then
-    state=healthy message="Accepting connections"
+    answer=Yes message="Accepting connections"
 else
-    state=unhealthy message="Not accepting connections"
+    answer=No message="Not accepting connections"
 fi
 
 dir=/run/system-runtime/health/status
-mkdir -p "$dir"
-cat > "$dir/app.telemetry.postgres.json.tmp" <<EOF
+mkdir -p "$dir" || exit 1
+tmp=$(mktemp "$dir/.app.telemetry.postgres.XXXXXX") || exit 1
+trap 'rm -f "$tmp"' EXIT
+cat > "$tmp" <<EOF || exit 1
 {
   "id": "app.telemetry.postgres",
   "owner": "rugix.apps.telemetry",
-  "state": "$state",
+  "usable": "$answer",
+  "healthy": "$answer",
   "bootId": "$boot_id",
   "observedAtMs": $observed_at_ms,
   "maxAgeMs": 15000,
   "message": "$message"
 }
 EOF
-mv "$dir/app.telemetry.postgres.json.tmp" "$dir/app.telemetry.postgres.json"
+mv "$tmp" "$dir/app.telemetry.postgres.json"
 ```
 
 Each status record and each metric sample has exactly one publisher. The directories do not authenticate publishers, so restrict write access to them. To let an unprivileged service publish its records without giving it access to the records of other services, give the service a directory of its own and add it with a [directory configuration](#adding-directories).
 
 ## Reading Records
 
-A reader collects the records of each kind from all directories of that kind and combines them. Records in different directories do not override each other, so a file in `/etc/system-runtime` with the same name as a file in `/usr/lib/system-runtime` adds a second record. Two components with the same ID make the composition inconsistent, and two health or metric records of the same kind with the same ID make evaluation fail.
+A reader collects records of each kind and applies overrides to component declarations, health nodes, and metric definitions. From highest to lowest, the directory levels are `/etc/system-runtime`, `/run/system-runtime`, and `/usr/lib/system-runtime` together with directories added by directory configurations. For records of the same kind with the same ID and owner, the reader keeps all valid records from the highest level that has any, at their original positions. Two records without an owner also count as having the same owner. For example, a device can override a threshold from the system image by publishing the node with the same ID and owner under `/etc/system-runtime/health/nodes`. An update of that owner removes the override, so device management can reapply it after the update.
+
+Records with the same ID can still remain after discovery, for example, if they have different owners or share the highest level. Status records and metric samples are all kept because overrides apply only to declarations, nodes, and definitions. Duplicate component IDs make the [composition inconsistent](../components#matching-and-consistency). Duplicate health node IDs produce an unknown result for that ID, and duplicate status records, metric definitions, or metric samples make the nodes using them unknown. [Health Reports](../health#health-reports) describes the diagnostics and results.
 
 To read the records of one kind, a reader:
 
-1. Loads the directory configurations and appends their directories to the standard directories.
-2. Visits the directories in order and traverses each recursively, visiting entries in lexical order.
-3. Reads every regular file with the extension `.json`, skipping files with other extensions and symlinks inside the directories.
-4. Reads each file only once, even when several directories overlap.
+1. Loads the directory configurations.
+2. Visits the standard directories in the order `/usr/lib`, `/etc`, and `/run`, then additional directories for that kind in configuration order.
+3. Resolves each directory to its physical location and traverses it depth-first, visiting entries in the order of the bytes of their names. It skips names beginning with `.` and symlinks inside the directory, and reads only regular `.json` files.
+4. Reads each canonical absolute file path at most once. If several directories lead to the same path, the record keeps the position of its first visit and takes the highest level of those directories. Distinct paths to a hard-linked file count as distinct files.
 
-Missing directories are skipped. A path that exists but is not a directory, a broken symlink in place of a directory, a file that cannot be read, and a file that does not contain a valid record are errors. Readers ignore unknown fields in records, so records with fields added by a newer version of the specification remain readable. New kinds of health rules or new units, in contrast, require updated readers.
-
-Because records can change at any moment, a reader loads a fresh set of records before acting on them. If loading fails because a file changed during the read, for example, because it was removed, the reader loads the records again. The language packages report such failures as errors and leave retrying to the caller.
+Readers skip missing directories and entries that disappear between listing and reading them. They skip paths whose existence cannot be determined, broken directory symlinks, directory paths that are not directories, directories they cannot list, and unreadable files or invalid records. Each of these failures produces an `Error` diagnostic. Readers ignore unknown fields and skip records with unsupported major versions. Within a supported major version, a newer minor version makes a component declaration invalid. Readers use other records with a newer minor version and add a `Warning` diagnostic. A node with an unknown health rule has unknown answers, and readers accept unfamiliar metric unit codes.
 
 ## Adding Directories
 
@@ -107,7 +110,7 @@ A directory configuration adds directories in which readers look for records. Re
 }
 ```
 
-Paths must be absolute. A path segment consisting of only `*` matches every directory at that level, in lexical order. Readers expand such patterns every time they load records, so one configuration covers installations added later. Relative paths, `..` segments, and other wildcards, such as `*.d` or `**`, make loading fail.
+Paths must be absolute and cannot contain `..` segments or NUL characters. A path segment consisting of only `*` matches directories at that level whose names do not begin with `.`, in the order of the bytes of their names. Readers expand such patterns every time they load records, so one configuration covers installations added later. Other wildcards, such as `*.d` or `**`, make the configuration invalid.
 
 Wildcards only match real directories, not symlinks to directories. Explicit path segments, in contrast, may be symlinks, such as the `current` symlink of [Rugix Apps](#discovering-rugix-apps). A reader resolves every matched directory to its physical location before reading its files. If the symlink changes while the reader traverses the directory, the reader still reads all files from the directory it resolved first, never a mix of both.
 
@@ -148,12 +151,7 @@ Rugix Ctrl also adds a `rugix.host` component with the capabilities `host.arch` 
 
 ## Sending Health to Another System
 
-A fleet-management server or a remote diagnostic tool may want to show a device's health. Sending only the evaluated states loses the information an operator needs to understand them: which checks a function depends on, what each check reported, and when it ran. A _health snapshot_ therefore contains the records themselves, so that the receiver can evaluate and display the complete graph. It contains:
-
-- the health nodes,
-- the status records, unchanged,
-- metric definitions and samples, including at least the definition of every metric referenced by a threshold node, and
-- a _clock sample_ of the observed system.
+A fleet-management server or a remote diagnostic tool may want to show a device's health. Sending only the evaluated states loses the information an operator needs to understand them: which checks a function depends on, what each check reported, and when it ran. A _runtime snapshot_ therefore contains the records themselves, so that the receiver can evaluate and display the complete graph. A snapshot that includes health contains all four health lists: health nodes, status records, metric definitions, and metric samples. A snapshot can also include component declarations. It carries the original records from discovery after overrides, diagnostics about the included kinds and directory configurations, and a _clock sample_ of the observed system.
 
 The status records carry their observation times on the boot-time clock of the device, which the receiver cannot interpret on its own. The clock sample connects that clock to the wall clock: it contains the device's boot ID and boot time together with the device's wall-clock time at the same moment. Collect the records first and take the clock sample afterwards, so that no record appears to be observed after the sample was taken.
 
@@ -167,7 +165,7 @@ The status records carry their observation times on the boot-time clock of the d
 }
 ```
 
-With this sample, the receiver can estimate when a check ran. For a status record from the same boot, the observation time is the sample's `timestamp` minus the difference between the sample's `nowMs` and the record's `observedAtMs`. The status record of the database check from the [overview](../#how-it-works), observed at boot time 42000, ran 3 seconds before the sample, at about `2026-10-14T11:59:57Z`. The estimate is only as accurate as the device's wall clock at the time of sampling. For a record from another boot or with an observation time after the sample, no wall-clock time can be estimated.
+With this sample, the receiver can estimate when a check ran. For a status record from the same boot, the observation time is the sample's `timestamp` truncated to milliseconds, minus the difference between the sample's `nowMs` and the record's `observedAtMs`. The status record of the database check from the [overview](../#how-it-works), observed at boot time 42000, ran 3 seconds before the sample, at about `2026-10-14T11:59:57Z`. The estimate is only as accurate as the device's wall clock at the time of sampling. For a record from another boot or with an observation time after the sample, no wall-clock time can be estimated.
 
 To determine the device's health, the receiver evaluates the snapshot with the sample's `context` as the current boot and time. The result describes the device's health at the moment the snapshot was taken, because transport does not renew the validity of records. A tool that needs the current health of the device evaluates the records on the device itself.
 
@@ -181,11 +179,11 @@ To determine the device's health, the receiver evaluates the snapshot with the s
   initialDepth={1}
 />
 
-### Health Snapshots
+### Runtime Snapshots
 
 <SidexViewer
   ir={systemRuntimeIr}
-  type="health.HealthSnapshot"
+  type="filesystem.RuntimeSnapshot"
   initialDepth={2}
 />
 

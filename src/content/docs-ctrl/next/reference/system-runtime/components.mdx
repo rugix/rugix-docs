@@ -5,9 +5,9 @@ order: 2
 
 import { SidexViewer } from "@silitics/astro-sidex-viewer"
 import "@silitics/astro-sidex-viewer/styles.css"
-import systemRuntimeIr from "../../../../../schemas/system-runtime-ir.json"
+import systemRuntimeIr from "../../../../../schemas/system-runtime-next-ir.json"
 
-A _component_ is one part of a system, such as the system image, an app, a runtime, or a hardware module. Together, a system's components form its _composition_. Each component declares what it provides to the others and what it requires from them. _Compatibility checking_ evaluates these declarations together and determines whether the composition is _consistent_: every requirement is met, no conflict matches, and no resource is claimed twice. A consistent composition only means that no declared constraint is violated; how the system behaves at runtime is the subject of [health](../health). This page defines component declarations and how compatibility checking evaluates them. The [overview](../#how-it-works) introduces both with an example.
+A _component_ is one part of a system, such as the system image, an app, a runtime, or a hardware module. Together, a system's components form its _composition_. Each component declares what it provides to the others and what it requires from them. _Compatibility checking_ evaluates these declarations together and determines whether the composition is _consistent_: there are no error diagnostics or duplicate component IDs, every requirement is met, no conflict matches, and no resource is claimed by more than one component. A consistent composition only means that no declared constraint is violated; how the system behaves at runtime is the subject of [health](../health). This page defines component declarations and how compatibility checking evaluates them. The [overview](../#how-it-works) introduces both with an example.
 
 ## Capabilities
 
@@ -17,7 +17,7 @@ Components do not depend on each other directly. Instead, a component provides _
 - A capability with a version states which version of something is present, for example, `docker.engine` at version `26.1.5`.
 - A capability with a value states an exact property as a string, for example, `host.arch` with the value `"aarch64"`.
 
-Every component also implicitly provides its own ID and version as a capability, so other components can depend on it directly when that is what they need.
+Every component also implicitly provides a capability with its own ID and, if it declares one, its version, so other components can depend on it directly when that is what they need.
 
 ## Constraints
 
@@ -31,7 +31,7 @@ Requirements and conflicts are _selectors_ over capabilities: a capability ID wi
 
 Claims are separate from capabilities because they follow a different rule. Several components may provide the same capability, for example, `hardware.can-bus` when both the board and an add-on module have a CAN interface. A TCP port, however, can only be used by one component. If two components claim the same resource, the composition is inconsistent. Claims do not satisfy requirements; if other components should depend on a resource, the component claiming it also declares a capability for it. Claims only collide if all contributors use the same ID for a resource, so they need a shared convention, such as `network.tcp.<port>` for TCP ports.
 
-For example, an app that needs Docker Compose 2.20.3 or later and serves its dashboard on port 8080 declares:
+For example, an app that requires Docker Compose `>=2.20.3,<3` and serves its dashboard on port 8080 declares:
 
 ```json
 {
@@ -45,11 +45,12 @@ For example, an app that needs Docker Compose 2.20.3 or later and serves its das
 
 ## Candidate Compositions
 
-To find problems before they occur, compatibility checking can evaluate a _candidate composition_: the composition that would result from replacing the components of one contributor, such as the system image or an app. A candidate composition is built from the current composition:
+To find problems before they occur, compatibility checking can evaluate a _candidate composition_: the composition that would result from replacing the components of one or more contributors, such as the system image or an app. A candidate composition is built from the current composition:
 
-1. Remove all declarations whose owner matches the contributor being replaced.
-2. Add the declarations of the replacement.
-3. Keep all other declarations unchanged, including their requirements.
+1. Remove all declarations whose owners match the contributors being replaced.
+2. Append the new declarations in the order the update supplies them. The checker skips any new declaration whose owner is missing or is not being replaced and adds an `Error` diagnostic.
+
+The candidate carries forward the current diagnostics and adds any diagnostics about the new declarations.
 
 Each declaration names its contributor in `owner`, an opaque string compared exactly, such as `rugix.system` for the system image or `rugix.apps.telemetry` for an app (see [Owners](../#owners)). Declarations without an owner are never removed. This suits facts about the device itself, which come from components that are neither part of the system image nor of an app. For example, a hardware identification service can read the board revision at boot and publish it in [`/run/system-runtime/components`](../discovery#directory-layout) without an owner, because no update replaces the hardware. Conversely, a declaration that should be replaceable needs an owner: if an installed declaration has no owner and its replacement has the same ID, the candidate contains both, and compatibility checking reports a duplicate component.
 
@@ -67,7 +68,7 @@ Each component is described by one `ComponentDeclaration`:
   initialDepth={1}
 />
 
-Component IDs and capability IDs are opaque, case-sensitive strings. Component IDs must be unique within a composition. A capability or selector must not specify both a version and a value.
+Component IDs and capability IDs are case-sensitive, nonempty strings of ASCII letters, digits, or punctuation, with no spaces. Component IDs must be unique within a composition. A capability or selector must not specify both a version and a value.
 
 ### Matching and Consistency
 
@@ -79,8 +80,9 @@ A selector matches a capability with the same ID if:
 
 A selector with a version requirement never matches a capability without a version, not even with the requirement `*`.
 
-Compatibility checking considers every capability in the composition, including the capability each component implicitly provides with its own ID and version. The composition is consistent if and only if:
+Compatibility checking considers every capability in the composition, including each component's implicit capability. The composition is consistent if and only if:
 
+- there are no `Error` diagnostics,
 - no two components have the same ID,
 - no two components claim the same resource,
 - every requirement matches at least one capability, and
@@ -108,7 +110,7 @@ Requirements are usually written before the versions they refer to exist. Suppos
 | `!=3.*`     | Outside the line `3`             | `4.0`               | `3.2`               |
 | `==3`       | Exactly `3`                      | `3.0`               | `3.0-rc.1`, `3.0.1` |
 
-For `>` and `<=`, the number of release components matters: `>3` does not match `3.1`, but `>3.0` does. For `>=` and `<`, it does not, because every line starts with its first prerelease, so `>=3` and `>=3.0` are the same. `==` and `!=` compare exact versions, so a version without an operator pins exactly one version. Wildcards are only allowed with `=`, `==`, and `!=`, and their version must not have a prerelease or build metadata. A comparison with a version that has a prerelease, such as `>=3-rc.2` or `<4-rc.2`, follows the version order. The SemVer shorthands `^` and `~` are not supported.
+For `>` and `<=`, the number of release components matters: `>3` does not match `3.1`, but `>3.0` does. Trailing zeros do not move the start of a line, so `>=3` and `>=3.0` are the same, as are `<3` and `<3.0`. Without wildcards, `==` and `!=` compare precedence, which ignores build metadata and trailing zeros in release components. Wildcards are only allowed with `=`, `==`, and `!=`, and their version must not have a prerelease or build metadata. A comparison with a version that has a prerelease, such as `>=3-rc.2` or `<4-rc.2`, follows the version order. The SemVer shorthands `^` and `~` are not supported.
 
 ### Compatibility Reports
 
@@ -127,14 +129,15 @@ For example, if the system image no longer provides `docker.compose`, the report
   "consistent": false,
   "problems": [
     {
-      "problem": "unsatisfiedRequirement",
+      "problem": "UnsatisfiedRequirement",
       "component": "app.telemetry",
       "selector": { "id": "docker.compose", "version": ">=2.20.3,<3" }
     }
-  ]
+  ],
+  "diagnostics": []
 }
 ```
 
-The report lists all violated constraints. Problems appear in a deterministic order: duplicate component IDs, then duplicate claims, each sorted by the Unicode scalar values of their IDs, then unsatisfied requirements and matching conflicts. Selector problems follow the order of the component declarations, with the requirements of a component before its conflicts. A conflict that matches several capabilities produces one problem per capability, in the order of the providing components, with each component's implicit capability before its explicit ones.
+The report lists all violated constraints. Problems appear in a deterministic order: duplicate component IDs, then duplicate claims, each sorted by the bytes of their IDs, then unsatisfied requirements and matching conflicts. Selector problems follow the order of the component declarations, with the requirements of a component before its conflicts. A conflict that matches several capabilities produces one problem per capability, in the order of the providing components, with each component's implicit capability before its explicit ones.
 
-A declaration with an invalid version or version requirement, or with a capability or selector specifying both a version and a value, cannot be checked. Compatibility checking reports an error instead of a report in that case.
+The checker skips invalid declarations, for example, one with an invalid version or a selector with both `version` and `value`. The report includes an `Error` diagnostic for each skipped declaration and any diagnostics from reading component declarations and directory configurations.

@@ -14,6 +14,7 @@ As an example, consider an industrial gateway. Its system image ships Docker and
 ```json
 {
   "id": "system.gateway-os",
+  "owner": "rugix.system",
   "version": "5.2.0",
   "provides": [
     { "id": "docker.engine", "version": "26.1.5" },
@@ -24,7 +25,7 @@ As an example, consider an industrial gateway. Its system image ships Docker and
 }
 ```
 
-The telemetry app declares in its own record that it requires Docker Compose 2.20.3 or later:
+The telemetry app declares in its own record that it requires Docker Compose 2.20.3 or a later 2.x version:
 
 ```json
 {
@@ -46,7 +47,7 @@ A third record describes the hardware. At boot, a service of the system image re
 Compatibility checking combines the three records and finds that every requirement is met. Now suppose that version 6 of the system image replaces Docker with Podman. Nothing in the version numbers reveals that the telemetry app no longer runs on it. Run on the records that the gateway would have after installing version 6, however, the same check reports that the app's requirement is no longer satisfied, before anything is installed.
 
 :::note
-_Component compatibility_ means that the declarations of a system's components are consistent: what each component requires is provided by some component, and no two components conflict. Because it is determined from records alone, a tool can check the composition that a system will have after an update before installing anything, provided that it has the records of the new version, for example, from the update bundle. [Candidate Compositions](./components#candidate-compositions) describes how such a composition is built.
+_Component compatibility_ means that the declarations of a system's components are consistent: what each component requires is provided by some component, no conflict matches, and there are no duplicate component IDs, claims shared by different components, or error diagnostics. A tool can check the composition that a system will have after an update before installing anything, provided that it has the records of the new version, for example, from the update bundle. [Candidate Compositions](./components#candidate-compositions) describes how such a composition is built.
 :::
 
 A compatible system can still fail at runtime, for example, if PostgreSQL does not accept connections after an update. Health captures such failures with checks that run on the system itself. While the system runs, a service of the telemetry app checks every few seconds whether PostgreSQL accepts connections and publishes the result as a _status record_:
@@ -54,25 +55,26 @@ A compatible system can still fail at runtime, for example, if PostgreSQL does n
 ```json
 {
   "id": "app.telemetry.postgres",
-  "state": "healthy",
+  "usable": "Yes",
+  "healthy": "Yes",
   "bootId": "e09a482c-4a41-4f95-891e-042af3d3c4a4",
   "observedAtMs": 42000,
   "maxAgeMs": 15000
 }
 ```
 
-Besides the result in `state`, the record states when the check ran and how long its result remains valid. `bootId` identifies the current boot of the system, `observedAtMs` is the time of the check in milliseconds since that boot, and `maxAgeMs` is how long the result remains valid. Once that time has passed, the record expires, so a check that stops running cannot keep reporting an old result.
+Besides the answers in `usable` and `healthy`, the record states when the check ran and how long its result remains valid. `bootId` identifies the current boot of the system, `observedAtMs` is the time of the check in milliseconds since that boot, and `maxAgeMs` is how long the result remains valid. Once that time has passed, the record expires, so a check that stops running cannot keep reporting an old result.
 
-The `state` is one of four _health states_. They apply to individual checks, such as the database check, and to larger functions that depend on several checks, such as the telemetry app as a whole. The states are defined in terms of two kinds of criteria: _minimum criteria_, under which a check or function is still usable, and _desired criteria_, under which it is fully healthy.
+A check or function answers two questions: whether it meets its _minimum criteria_ and is still usable, and whether it meets its _desired criteria_ and is fully healthy. Each answer is `Yes`, `No`, or `Unknown`. Tools can display the two answers as one of four _health states_:
 
 - `healthy`: The desired criteria are met.
-- `degraded`: The minimum criteria are met, but the desired ones are not confirmed.
+- `degraded`: The minimum criteria are met, and the desired ones are unmet or uncertain.
 - `unhealthy`: The minimum criteria are not met.
 - `unknown`: The available results do not tell whether the minimum criteria are met.
 
-For a single check, the service that runs it decides which state applies. A check without a current status record, for example, because its record has expired, is `unknown`.
+For a single check, the service that runs it publishes the answers. A check without a current status record, for example, because its record has expired, is `unknown`.
 
-The status record only reports the result of one check. How the results of the checks combine into the health of larger functions is declared separately, in a _health graph_ to which each part contributes nodes. Each check has a node that takes its state from the current status record with the same ID. For example, the telemetry app declares the node for its database check:
+The status record only reports the result of one check. How the results of the checks combine into the health of larger functions is declared separately, in a _health graph_ to which each part contributes nodes. Each check has a node that takes its answers from the current status record with the same ID. For example, the telemetry app declares the node for its database check:
 
 ```json
 {
@@ -87,11 +89,11 @@ On top of the nodes for its checks, the telemetry app declares a node `app.telem
 {
   "id": "app.telemetry",
   "rule": {
-    "type": "aggregate",
+    "type": "Aggregate",
     "inputs": [
       { "node": "app.telemetry.postgres" },
       { "node": "app.telemetry.plc" },
-      { "node": "app.telemetry.upload", "optional": true }
+      { "node": "app.telemetry.upload", "mode": "Optional" }
     ]
   }
 }
@@ -99,15 +101,16 @@ On top of the nodes for its checks, the telemetry app declares a node `app.telem
 
 This node defines the app's minimum and desired criteria. While the upload fails, the app keeps collecting data and buffers it in the database, so the upload is an _optional_ input: it only matters for whether the app is fully healthy. The app is therefore usable as long as the database and the PLC connection are, and healthy only if all three checks are healthy.
 
-The system image declares nodes of its own, for example, for a check of whether the data partition is mounted and writable. Health can also be derived from measurements. A service of the system image publishes the free space on the data partition as a [metric](./health#metrics) `data.free-space`, and a node with a _threshold_ rule compares it with declared ranges:
+The system image declares nodes of its own, for example, for a check of whether the data partition is mounted and writable. Health can also be derived from measurements. A service of the system image publishes the free space on the data partition as samples of the [metric](./health#metrics) `data.free-space`, which is defined in bytes. A node with a _threshold_ rule compares it with declared ranges:
 
 ```json
 {
   "id": "system.data-space",
   "label": "Free space on data partition",
   "rule": {
-    "type": "threshold",
+    "type": "Threshold",
     "metric": "data.free-space",
+    "unit": "By",
     "healthy": { "lower": { "value": 1073741824, "inclusive": true } },
     "usable": { "lower": { "value": 104857600, "inclusive": true } }
   }
@@ -136,7 +139,7 @@ The records do more than decide whether an update is compatible or a system is h
 - "Telemetry is degraded: the upload is unhealthy (Cannot reach upload server)."
 - "The system is not ready to commit: the free space on the data partition is 500 MB, but healthy only from 1 GiB."
 
-Each of these messages is assembled from the records and the results of evaluating them. A compatibility report names the component whose requirement is not satisfied and the requirement itself. The result of an aggregate node lists its inputs and their states, labels give nodes readable names, status records carry the message of their check, and threshold nodes declare the ranges that a measurement is compared with. An operator therefore sees which part of the system causes a problem and why. How a tool phrases and presents such explanations is up to the tool.
+Each of these messages is assembled from the records and the results of evaluating them. A compatibility report names the component whose requirement is not satisfied and the requirement itself. The result of an aggregate node lists its input IDs so a tool can look up their results. Labels give nodes readable names, status records carry the message of their check, and threshold nodes declare the ranges that a measurement is compared with. An operator therefore sees which part of the system causes a problem and why. How a tool phrases and presents such explanations is up to the tool.
 
 ## Two Independent Parts
 
@@ -159,9 +162,9 @@ The specification defines the records and how to evaluate them. When to evaluate
 
 ## Owners
 
-Records come from different contributors, such as the system image or an app, and are replaced or removed together with their contributor. Each record can name the contributor that owns it in its `owner` field. To determine the records a system would have after replacing a contributor, for example, with a new version of the system image, a tool removes all records owned by the contributor and adds the records of the replacement, as shown in [Candidate Compositions](./components#candidate-compositions).
+Records come from different contributors, such as the system image or an app. Component declarations, health nodes, metric definitions, status records, and metric samples can name their contributor in `owner`. An update replaces the component declarations, health nodes, and metric definitions of the contributor. [Candidate Compositions](./components#candidate-compositions) shows how a tool applies this rule to check compatibility before an update.
 
-Owners are opaque strings compared exactly. Readers never derive an owner from the location of a file, so each record states its owner itself. With Rugix, use `rugix.system` for the system image and `rugix.apps.<name>` for an app with the name `<name>`. Records without an owner are valid, but cannot be replaced by owner.
+Owners are case-sensitive, nonempty strings of ASCII letters, digits, or punctuation, with no spaces. Owners do not create separate ID namespaces. Readers never derive an owner from the location of a file, so each record states its owner itself. With Rugix, use `rugix.system` for the system image and `rugix.apps.<name>` for an app with the name `<name>`. Records without an owner are valid, but cannot be replaced by owner.
 
 ## Language Packages
 
