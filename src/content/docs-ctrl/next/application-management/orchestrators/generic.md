@@ -27,7 +27,7 @@ start_daemon() {
 
 stop_daemon() {
     if [ -f "$PID_FILE" ]; then
-        kill "$(cat "$PID_FILE")" 2>/dev/null
+        kill "$(cat "$PID_FILE")" 2>/dev/null || true
         rm -f "$PID_FILE"
     fi
 }
@@ -75,6 +75,7 @@ This command:
 **Options:**
 
 - `--include` adds extra files or directories to the bundle (e.g., binaries, configuration, data files that the orchestrator script needs).
+- `--metadata-file` includes a JSON file as `app-meta.json`, which `rugix-ctrl apps info` reports as the `metadata` of the generation. `rugix-ctrl apps list` reports it for the active generation.
 - `--config-schema` and `--config-default` include the app's optional [JSON configuration contract](../../configuration).
 
 ### 3. Install on the Device

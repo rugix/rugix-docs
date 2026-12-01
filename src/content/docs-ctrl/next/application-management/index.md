@@ -3,19 +3,12 @@ title: Application Management
 order: 1
 ---
 
-:::warning
-Rugix Apps is an **experimental feature**.
-**Its interface may still change in future releases, including in breaking ways.**
-Shipping a feature as experimental is how we keep iterating on its design; it does not mean the feature is unfinished or unreliable, nor that breaking changes will be frequent.
-It means the interface is not yet frozen, so an upgrade may occasionally require you to adjust your setup.
-:::
-
 Rugix Apps is a mechanism for deploying and managing application workloads on embedded devices.
 While Rugix Ctrl's core OTA update mechanism typically operates at the _system_ level, replacing entire root filesystem partitions, Rugix Apps operates at the _application_ level, allowing individual applications to be installed, updated, rolled back, and removed independently of system updates.
 
 ## Apps and Generations
 
-An **app** is a named, self-contained application workload (e.g., `my-service`, `monitoring-agent`). Multiple independent apps can coexist on the same device, each with its own lifecycle, and different devices in a fleet can run different combinations of apps on top of a shared base system.
+An **app** is a named, self-contained application workload (e.g., `my-service`, `monitoring-agent`). App names consist of lowercase ASCII letters, digits, hyphens, and underscores, and start with a letter or an underscore. Multiple independent apps can coexist on the same device, each with its own lifecycle, and different devices in a fleet can run different combinations of apps on top of a shared base system.
 
 Each install of an app produces a new **generation**: an immutable snapshot of the app's files. Previous generations stay on disk, so rollback is instant with nothing to re-download. Alongside its generations, each app has a **data directory** for persistent state that survives across generations, the right place for databases, caches, or any runtime state.
 
@@ -51,7 +44,7 @@ Rugix Ctrl requires every bundle to be verified before installation. If your bun
 rugix-ctrl apps install --bundle-hash HASH my-app.rugixb
 ```
 
-App bundles can also declare [compatibility metadata](../updates/compatibility) in the bundle's top-level `components/` directory. Rugix Ctrl checks that metadata before installation and persists it into the new app generation's `.rugix/components` directory. App commands that change the active component set, such as install, activate, deactivate, rollback, and remove, accept `--skip-compatibility-check` when you intentionally want to bypass that consistency check.
+App bundles can also declare [compatibility metadata](../updates/compatibility), an experimental feature, in the bundle's top-level `components/` directory. Rugix Ctrl checks that metadata before installation and persists it into the new app generation's `.rugix/components` directory. App commands that change the active component set, such as install, activate, deactivate, rollback, and remove, accept `--skip-compatibility-check` when you intentionally want to bypass that consistency check.
 
 For Docker Compose apps, `rugix-bundler` provides a dedicated packing command. See the [Docker Compose orchestrator](./orchestrators/docker-compose) page for details.
 
@@ -150,7 +143,7 @@ rugix-ctrl apps list
 rugix-ctrl apps info APP
 ```
 
-Both report two different things about an app, and it is worth keeping them apart. The **status** is the live state of the workload, observed from the orchestrator every time you ask: whether containers are running, healthy, or gone. The **lifecycle** state is what Rugix persisted about the app itself: which generation and configuration revision are deployed, and whether a transition needs recovery. An app can be lifecycle-active while its status reports `failed`, which is exactly the case where a workload crashed without Rugix having changed anything.
+`apps list` reports the **status** of each app, and `apps info` also reports its **lifecycle** state. The two are worth keeping apart. The status is the live state of the workload, observed from the orchestrator every time you ask: whether containers are running, healthy, or gone. The lifecycle state is what Rugix persisted about the app itself: which generation and configuration revision are deployed, and whether a transition needs recovery. An app can be lifecycle-active while its status reports `failed`, which is exactly the case where a workload crashed without Rugix having changed anything.
 
 ## Reading Logs
 
@@ -174,8 +167,14 @@ By default, this keeps the currently active generation and the last previously a
 
 ## Removing an App
 
-To remove an app entirely, including all generations, their stored files, and persistent data:
+To remove an app entirely, including all generations, their stored files, and its data directory:
 
 ```shell
 rugix-ctrl apps remove APP
 ```
+
+Removal first deactivates the app, including both generations of an interrupted or failed update. If a deactivation fails, the app stays installed, so that its workload does not keep running without the files that manage it. Fix the cause, for example, a failing orchestrator script, and run the command again. Until then, the app remains subject to [crash recovery](./internals#crash-recovery) at boot. If the cause cannot be fixed, remove the app by hand:
+
+1. Stop the workload. For a binary app, also delete its unit from `/run/systemd/system` and run `systemctl daemon-reload`.
+2. Delete the app's directory in the [apps directory](./internals#storage-layout).
+3. Run `rugix-ctrl apps gc` to delete the app's stored files.
