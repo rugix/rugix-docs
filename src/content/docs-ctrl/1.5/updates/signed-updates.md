@@ -56,6 +56,28 @@ The root certificate is valid for 10 years and should be deployed to the devices
 The signer certificate is valid for one year and should be used for signing bundles.
 **Private keys must be kept secret!**
 
+### Signing with ML-DSA
+
+ML-DSA is the post-quantum signature algorithm standardized in [FIPS 204](https://csrc.nist.gov/pubs/fips/204/final).
+Unlike ECDSA, RSA, and Ed25519, ML-DSA is designed to resist attacks by quantum computers.
+To create a CA with ML-DSA keys, follow the steps above but generate the keys with `openssl genpkey`, which requires OpenSSL 3.5 or later:
+
+```shell
+openssl genpkey -algorithm ML-DSA-65 -out root.key
+openssl genpkey -algorithm ML-DSA-65 -out signer.key
+```
+
+Rugix Ctrl supports ML-DSA since version 1.5.1. Rugix Ctrl 1.5.0 and earlier cannot verify ML-DSA signatures.
+While such devices remain in the field, sign each bundle with both the existing key and the ML-DSA key.
+A bundle can carry multiple signatures, and Rugix Ctrl accepts a bundle when any of them verifies:
+
+```shell
+rugix-bundler signatures sign BUNDLE ecdsa-signer.crt ecdsa-signer.key bundle-ecdsa.rugixb
+rugix-bundler signatures sign bundle-ecdsa.rugixb ml-dsa-signer.crt ml-dsa-signer.key OUT
+```
+
+Devices with ML-DSA support then need the ML-DSA root certificate among their [trusted roots](#configuring-signature-verification-on-devices).
+
 ## External Signing
 
 Instead of signing a bundle directly through `rugix-bundler`, you can also create a raw _signed metadata_ file and sign it through some external means.
@@ -76,6 +98,7 @@ openssl cms -sign \
 ```
 
 The resulting CMS signature file must be in DER format and must include the signed content.
+For ML-DSA keys, add `-md sha512`, as OpenSSL has no default digest algorithm for ML-DSA in CMS.
 
 The externally created CMS signature file can then be added to a bundle using the following command:
 
@@ -91,7 +114,7 @@ In particular, this allows PKCS#11-compatible HSMs to be used for signing throug
 To verify that a bundle has been signed by a root of trust, use:
 
 ```shell
-rugix-bundler signatures verify BUNDLE CERT OUT
+rugix-bundler signatures verify BUNDLE CERT
 ```
 
 The certificate does not need to be the certificate used for signing; it can be any certificate serving as a root of trust for which a certificate chain can be established using the certificates embedded in the CMS signature.
@@ -102,11 +125,31 @@ Use a dedicated CA for update signing. Rugix Ctrl accepts a signer certificate o
 
 Rugix Ctrl does not check certificate revocation through CRLs or OCSP. Maintain the device clock and trusted roots as part of the signing-key lifecycle.
 
+### Signature Algorithms
+
+Rugix Ctrl verifies CMS signatures created with the following algorithms. Each CMS signer also declares a digest algorithm for hashing the signed content, which must match the signature algorithm:
+
+| Signature Algorithm                            | Digest Algorithms         |
+| ---------------------------------------------- | ------------------------- |
+| ECDSA P-256                                    | SHA-256                   |
+| ECDSA P-384                                    | SHA-384                   |
+| RSA PKCS#1 v1.5 and RSA-PSS, 2048 to 8192 bits | SHA-256, SHA-384, SHA-512 |
+| Ed25519                                        | SHA-512                   |
+| ML-DSA-44                                      | SHA-256, SHA-384, SHA-512 |
+| ML-DSA-65                                      | SHA-384, SHA-512          |
+| ML-DSA-87                                      | SHA-512                   |
+
+ML-DSA signatures follow [RFC 9882](https://www.rfc-editor.org/rfc/rfc9882.html). `rugix-bundler` signs ML-DSA with SHA-512.
+
+The CA certificates in a chain can use different algorithms than the signer certificate. For example, an ECDSA CA can issue an ML-DSA signer certificate.
+
 ### Verification Resource Limits
 
 A bundle can carry at most 16 CMS messages, each at most 16 KiB, within a signature section of at most 256 KiB. Each CMS message can contain at most 16 signer entries. A message succeeds when at least one signer passes verification against a configured root.
 
 These limits accommodate ordinary signing certificates and intermediate chains. Bundles exceeding them are rejected.
+
+ML-DSA keys and signatures are larger than classical ones. When the whole chain uses ML-DSA-65, a CMS message with the signer certificate takes about 9 KiB, and about 15 KiB with an additional intermediate certificate. With ML-DSA-87 throughout, the message takes about 12 KiB, which leaves no room for an intermediate certificate.
 
 ## Configuring Signature Verification on Devices
 
@@ -119,3 +162,25 @@ roots = ["/etc/rugix/root.crt"]
 
 With this configuration, Rugix Ctrl will automatically verify bundle signatures against the specified root certificate when installing updates.
 The root certificate can also be specified on the command line with `--root-cert CERT`, which overrides the configured default.
+
+### Requiring Post-Quantum Signatures
+
+By default, Rugix Ctrl accepts every [supported signature algorithm](#signature-algorithms).
+To accept only post-quantum signatures, restrict the key algorithms to ML-DSA:
+
+```toml title="/etc/rugix/ctrl.toml"
+[signatures]
+roots = ["/etc/rugix/ml-dsa-root.crt"]
+algorithms = ["ml-dsa-65", "ml-dsa-87"]
+```
+
+The restriction applies to the CMS signature and to every certificate signature in its chain, so an ML-DSA root that issued an ECDSA signer certificate does not satisfy it.
+A bundle with several signatures is accepted when one of them verifies against a configured root and satisfies the restriction, so bundles signed with both a classical and an ML-DSA key still install.
+The restriction also applies to roots given with `--root-cert`.
+
+Supported values are `ecdsa-p256`, `ecdsa-p384`, `ecdsa-p521`, `rsa`, `ed25519`, `ml-dsa-44`, `ml-dsa-65`, and `ml-dsa-87`.
+Only CA certificates can use `ecdsa-p521` keys.
+
+Rugix Ctrl supports this setting since version 1.5.1. Rugix Ctrl 1.5.0 and earlier silently ignore it.
+If a device can roll back to an image with such a version, that image accepts classical signatures from the roots it trusts.
+Installing with `--bundle-hash` skips signature verification and therefore the restriction.
