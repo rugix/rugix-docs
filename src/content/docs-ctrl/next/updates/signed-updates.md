@@ -67,7 +67,7 @@ openssl genpkey -algorithm ML-DSA-65 -out root.key
 openssl genpkey -algorithm ML-DSA-65 -out signer.key
 ```
 
-Rugix Ctrl 1.5 and earlier cannot verify ML-DSA signatures.
+Rugix Ctrl supports ML-DSA since version 1.5.1. Rugix Ctrl 1.5.0 and earlier cannot verify ML-DSA signatures.
 While such devices remain in the field, sign each bundle with both the existing key and the ML-DSA key.
 A bundle can carry multiple signatures, and Rugix Ctrl accepts a bundle when any of them verifies:
 
@@ -181,6 +181,6 @@ The restriction also applies to roots given with `--root-cert`.
 Supported values are `ecdsa-p256`, `ecdsa-p384`, `ecdsa-p521`, `rsa`, `ed25519`, `ml-dsa-44`, `ml-dsa-65`, and `ml-dsa-87`.
 Only CA certificates can use `ecdsa-p521` keys.
 
-The restriction protects a device only while it runs a Rugix Ctrl version that supports it.
-If a device can roll back to an image with an older version, that image accepts classical signatures from the roots it trusts.
+Rugix Ctrl supports this setting since version 1.5.1. Rugix Ctrl 1.5.0 and earlier silently ignore it.
+If a device can roll back to an image with such a version, that image accepts classical signatures from the roots it trusts.
 Installing with `--bundle-hash` skips signature verification and therefore the restriction.
