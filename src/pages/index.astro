@@ -185,6 +185,12 @@ const stories: {
     body: `<a href="https://umbrel.com/">Umbrel</a> is a personal home cloud platform with tens of thousands of installations worldwide. Umbrel chose Rugix as the foundation for <a href="https://umbrel.com/umbrelos">umbrelOS</a>, which powers devices like the <a href="https://umbrel.com/umbrel-pro">Umbrel Pro</a>, for its robustness, state management with clean factory resets, and efficient delta updates.`,
   },
   {
+    img: "/img/robco-modular-arms.jpg",
+    alt: "Three RobCo modular robot arms",
+    name: "RobCo",
+    body: `<a href="https://www.rob.co/">RobCo</a> builds Autonomous Industrial Robots that combine modular hardware, software, and AI to take on repetitive, labor-intensive work in factories across Europe and the US. The next generation of RobOS, the operating system powering RobCo's robots, is being built on Rugix. Verified boot, encrypted data storage, and signed A/B updates with delta delivery will keep robots on factory floors secure and up to date.`,
+  },
+  {
     img: "/img/echecker-testbench.jpg",
     alt: "eChecker test bench with an e-bike",
     name: "eChecker",
@@ -423,7 +429,7 @@ const stories: {
   <Section class="border-divider border-t">
     <p class="eyebrow">Customer stories</p>
     <h2 class="title-section mt-4">Built on Rugix</h2>
-    <div class="mt-12 grid gap-12 lg:grid-cols-3">
+    <div class="mt-12 grid gap-12 md:grid-cols-2">
       {
         stories.map((story) => (
           <article>
