@@ -53,7 +53,7 @@ Aggregate nodes can use other aggregate nodes as inputs, and a node can be the i
 
 ### Observed Nodes and Status Records
 
-An observed node is defined separately from the status records that report its state. The definition belongs to whoever decides that a check matters, typically the system image or an app. The status records come from the service that runs the check, with the same ID as the node. If the node has an `owner`, its status records must carry the same `owner`; otherwise, the node is `unknown`. [Publishing Records](../discovery#publishing-records) describes where status records go and shows an example script. Because definition and status are separate, a check remains defined even when its service stops publishing. Once the last status expires, the node becomes `unknown`, and an operator sees that the check is missing instead of not seeing it at all.
+An observed node is defined separately from the status records that report its state. The definition belongs to whoever decides that a check matters, typically the system image or an app. The status records come from the service that runs the check, with the same ID as the node. If the node has an `owner`, its status records must carry the same `owner`; otherwise, the node is `unknown`. [Publishing Records](../discovery#publishing-records) describes where status records go and shows how to publish them with the command-line tool. Because definition and status are separate, a check remains defined even when its service stops publishing. Once the last status expires, the node becomes `unknown`, and an operator sees that the check is missing instead of not seeing it at all.
 
 A status record is valid only for a limited time. `bootId` and `observedAtMs` say when the check ran: `bootId` identifies the current boot of the system, and `observedAtMs` is the time since that boot in milliseconds. On Linux, these are the contents of `/proc/sys/kernel/random/boot_id` and the value of the `CLOCK_BOOTTIME` clock, the _boot-time clock_. This clock starts at zero when the system boots, keeps counting while the system is suspended, and is not affected by changes to the wall clock. Measuring ages with it means that correcting the wall clock cannot make an old result appear fresh. Because the clock restarts with every boot, a status from an earlier boot is never valid.
 
@@ -69,6 +69,12 @@ The status's `maxAgeMs` states how long its result remains valid. For example, a
 ```
 
 A node can also require status records to carry a particular _tag_, an opaque string that identifies the configuration or instance of a check. The node's rule declares the tag it expects in `expectedTag`, for example, `"rule": { "type": "Observed", "expectedTag": "2.1.0" }`, and the service publishes its tag in `tag`. An app can set `expectedTag` to its version and have its service publish the same version as `tag`. After an update of the app, a status published by the old version shortly before the update then cannot confirm the health of the new version.
+
+### Boot Grace Period
+
+A service may need time after boot to publish its first status record or metric sample. Set `bootGraceMs` in an observed or threshold rule to give that node a grace period measured from system boot. For example, `"bootGraceMs": 30000` makes missing evidence or evidence from a previous boot report `Pending` for the first 30 seconds. Both answers are still `Unknown`. During grace, the evaluator still uses fresh evidence when it is available and reports other problems, such as an expired record or a missing metric definition.
+
+A rule without `bootGraceMs` uses the evaluator's default. With the command-line tool, set it for an evaluation with `system-runtime health --default-boot-grace 30s show`. The default is disabled if the option is omitted. Set a rule's `bootGraceMs` to `0` to disable grace for that node even when the evaluator supplies a default.
 
 ### Aggregate Nodes
 
@@ -196,7 +202,7 @@ Evaluation takes the current boot ID and the current value of the boot-time cloc
 - its `observedAtMs` is not in the future, and
 - its age, the current boot time minus `observedAtMs`, is strictly less than its `maxAgeMs` and, if the node has one, the node's `maxAgeMs`.
 
-An observed node takes both answers from its fresh status record. Without fresh evidence, both answers are `Unknown`, and the result's `problem` identifies the first freshness check that failed.
+An observed node takes both answers from its fresh status record. Without fresh evidence, both answers are `Unknown`, and the result's `problem` identifies the first freshness check that failed, subject to the [boot grace period](#boot-grace-period).
 
 Writers must publish at most one status record per node. If several records refer to an observed node, both answers are `Unknown`, with a `Conflict` problem and a `Warning` diagnostic. The evaluator ignores status records that refer to other kinds of nodes or to nodes that do not exist. Rewriting a status record without running the check again must not change `observedAtMs`.
 
@@ -288,6 +294,6 @@ Evaluating a health graph produces a `HealthReport` with one result per node ID,
 
 <SidexViewer ir={systemRuntimeIr} type="health.HealthReport" initialDepth={2} />
 
-A result carries its node's owner, if it has one. For an aggregate node, `inputs` lists the IDs of its inputs. A result based on fresh evidence carries the evidence's `message` and `annotations`. When evidence or a rule cannot determine a node's answers, `problem` gives the reason.
+A result carries its node's owner, if it has one. For an aggregate node, `inputs` lists the IDs of its inputs. When a result uses fresh evidence, it carries the evidence's `observedAtMs` on the boot-time clock and any `message` and `annotations`. For a threshold node it also carries the fresh sample's `value` in the metric's unit. A tool can use these fields to show when a check ran or which reading crossed a threshold. When evidence or a rule cannot determine a node's answers, `problem` gives the reason.
 
 A consumer making a decision, such as whether to commit an update, should reject a report with `Error` diagnostics of kind `HealthNode` or `DirectoryConfig` unless configured to accept it. A skipped node or directory configuration could remove inputs and make an aggregate appear healthier.

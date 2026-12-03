@@ -160,6 +160,8 @@ The specification defines the records and how to evaluate them. When to evaluate
 - After booting into an update, an update controller evaluates health and commits the update only once a particular function is healthy. How long it waits and when it rolls back remain its own decisions.
 - A diagnostic tool or a fleet-management agent shows the health of a device's functions, which check failed, and when each check last ran.
 
+On Linux, use `system-runtime health show` to inspect the evaluated health graph. To check a specific node from a script, use `system-runtime health check <node>`. See the [command-line tool documentation](https://github.com/rugix/system-runtime-spec/tree/main/crates/apps/system-runtime) for installation and exit codes.
+
 ## Owners
 
 Records come from different contributors, such as the system image or an app. Component declarations, health nodes, metric definitions, status records, and metric samples can name their contributor in `owner`. An update replaces the component declarations, health nodes, and metric definitions of the contributor. [Candidate Compositions](./components#candidate-compositions) shows how a tool applies this rule to check compatibility before an update.
