@@ -22,6 +22,7 @@ socket-path = "/run/rugix/ctrl.sock"
 socket-group = "rugix-daemon"
 verification-timeout = 1800
 stream-idle-timeout = 300
+max-http-retry-timeout = 3600
 dangerously-insecure = false
 
 [features]
@@ -81,36 +82,44 @@ continues to support the existing command-line overrides directly.
 ## Resource Limits
 
 The daemon runs operations with its own privileges and memory, so it limits what
-clients can ask for. It handles at most 16 connections at once, and each
-message on the socket is at most `max-control-frame-size` bytes, 8 MiB by
-default and at least 1 KiB. Larger outputs span several messages. For bundles
-installed over HTTP, it refuses more than 16 concurrent requests, requests larger
-than 16 MiB, more than 100 retries, stall timeouts longer than 10 minutes, and
-backoffs longer than 60 seconds. System updates take the update lock only once
-their bundle is verified.
+clients can ask for. It handles at most 16 connections at once, and each message
+on the socket is at most `max-control-frame-size` bytes, 8 MiB by default and at
+least 1 KiB. Larger outputs span several messages. For bundles installed over
+HTTP, it refuses more than 16 concurrent requests, requests larger than 16 MiB,
+stall timeouts longer than 10 minutes, and backoffs shorter than 1 second or
+longer than 60 seconds. System updates take the update lock only once their
+bundle is verified, and the daemon stops downloading a bundle once its client
+closes the connection.
 
-Two time limits keep clients from occupying the daemon:
+Three time limits keep clients from occupying the daemon:
 
-- The bundle's signature must be verified within `verification-timeout`
-  seconds, 30 minutes by default. Only the start of the bundle, its signed
-  header, must arrive in this time. The header is at most a few hundred KiB, so
-  the limit mostly leaves room for network outages. Once the bundle is verified,
-  the limit no longer applies.
+- The bundle's signature must be verified within `verification-timeout` seconds,
+  30 minutes by default and at most a week. Only the start of the bundle, its
+  signed header, must arrive in this time. The header is at most a few hundred
+  KiB, so the limit mostly leaves room for network outages. Once the bundle is
+  verified, the limit no longer applies.
 - A client that streams a bundle must send at least 64 KiB within every
   `stream-idle-timeout` seconds that the daemon waits for it, 5 minutes by
-  default.
+  default and at most a week.
+- A client may request an HTTP retry timeout of at most `max-http-retry-timeout`
+  seconds, 1 hour by default, at least 10 minutes, and at most a week. A system
+  update holds the update lock while it retries, so this bounds how long a
+  connected client can block other updates without making progress.
 
 On unreliable networks, let the daemon download bundles over HTTP instead of
-streaming them. Once the bundle is verified, the download has no overall time
-limit: a request that receives no data for the stall timeout is retried, retries
-back off, and the retry count resets whenever data arrives. With range requests,
-which are enabled by default, an interrupted download resumes where it stopped,
-so a long download survives many short outages. How long an outage may last is
-up to the client's retry settings, such as `--http-max-retries` and
-`--http-retry-max-backoff`. Raise `verification-timeout` together with them if
-devices may lose their connection for longer than 30 minutes right as a
-download starts, and raise `stream-idle-timeout` if clients stream bundles over
-connections that may stall for longer than 5 minutes.
+streaming them, for example with `rugix-ctrl update install https://...` rather
+than `curl ... | rugix-ctrl update install -`. Once the bundle is verified, the
+download has no overall time limit. After a failure, it retries for the client's
+`--http-retry-timeout`, 10 minutes by default, and any progress resets this
+budget. With range requests, which are enabled by default, an interrupted
+download resumes where it stopped. A download thus survives any number of
+outages shorter than the retry timeout. Raise `--http-retry-timeout` for longer
+outages, together with `max-http-retry-timeout`, and `verification-timeout` if
+they may occur right as a download starts. Raise `stream-idle-timeout` if
+clients stream bundles over connections that may stall for longer than 5
+minutes. Since a download ends with its client, run long installations detached
+from sessions that may drop, such as SSH sessions, for example with
+`systemd-run`.
 
 ## Process Supervision
 

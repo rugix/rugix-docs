@@ -209,7 +209,9 @@ rugix-ctrl update install URL \
   --http-stall-timeout 120
 ```
 
-The stall timeout bounds idle waits, so a download that continues receiving data can run longer. DNS, connection, and request deadlines remain 60 seconds. Retry count and backoff can be tuned via `--http-max-retries`, `--http-retry-initial-backoff`, and `--http-retry-max-backoff`.
+The stall timeout bounds idle waits, so a download that continues receiving data can run longer. DNS, connection, and request deadlines remain 60 seconds.
+
+Rugix Ctrl retries transient errors, such as failed connections, stalls, and interrupted responses, for `--http-retry-timeout` seconds after the first failure, 10 minutes by default. Any progress resets this budget, and the time before the first failure, such as a stall, does not count against it. A last attempt may start at the end of the budget and then runs until its own deadlines. Retries back off from `--http-retry-initial-backoff` up to `--http-retry-max-backoff` seconds, 1 and 30 by default. A download therefore survives any number of network outages shorter than the retry timeout, however quickly its attempts fail. With range requests, it resumes where it stopped; without them, an interrupted response ends the download. Raise the retry timeout on networks with longer outages. `--http-max-retries` additionally limits the number of consecutive attempts, without a limit by default.
 
 Servers that do not support ranges fall back to a full streaming response; concurrency and range-size settings do not apply to that response. Use `--disable-range-queries` to select this streaming mode explicitly.
 
