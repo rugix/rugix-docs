@@ -17,6 +17,8 @@ An update has to go somewhere specific on the device, and the device has to be a
 
 A _slot_ is a named update target. When Rugix Ctrl installs a bundle, each of its payloads is written to the slot it is addressed to. A slot is usually a partition holding one part of the system, such as the kernel or the root filesystem, but it can also be a file, or a custom handler that installs the update data.
 
+Names of slots and boot groups are relative paths without `.` and `..` components, such as `system-a` or `system/a`. No slot name may lie within another, as `system/a` lies within `system`, and the same holds for boot group names.
+
 A complete operating system normally spans several slots, for instance a kernel slot and a root filesystem slot. The slots that form one such system are gathered into a _boot group_. The familiar A/B layout is simply a device with two boot groups: an update is written into the slots of one group while the device keeps running the other, and a reboot switches between them (see [System Updates](../)).
 
 Carrying out that switch is the bootloader's job, and bootloaders differ from device to device. A _boot flow_ is the integration that lets Rugix Ctrl drive one particular bootloader, so that it can select which boot group to start and switch between them.
@@ -120,6 +122,8 @@ A `custom` slot hands the update payload to a command of your choosing. Rugix Ct
 type = "custom"
 handler = ["tar", "xf", "-", "-C", "/run/rugix/mounts/data/app/my-app-data"]
 ```
+
+Rugix Ctrl closes the handler's standard input only after it has verified the complete payload, so the end of input means that the handler has received all of the payload. If the payload fails, Rugix Ctrl kills the handler and its process group instead. The handler's standard output goes to Rugix Ctrl's standard error.
 
 Because Rugix Ctrl does not control how a custom handler writes the payload, custom slots cannot use block deduplication (see [Update Bundles](../../update-bundles)).
 

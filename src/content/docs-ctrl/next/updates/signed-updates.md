@@ -33,6 +33,9 @@ rugix-bundler signatures sign BUNDLE CERT KEY OUT
 
 Additional intermediate certificates can be included using the `--intermediate-cert` option.
 
+The certificate must be one that devices accept for signing: an end-entity certificate, not a CA, that allows digital signatures and, if it restricts its extended key usage, code signing.
+Rugix Bundler refuses other certificates.
+
 ### Creating a Self-Signed CA
 
 If you do not have a certificate and private key, follow the steps below to create a simple self-signed CA:

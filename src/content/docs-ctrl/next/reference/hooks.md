@@ -27,6 +27,8 @@ Hooks live under `/etc/rugix/hooks`, organized by **operation** and **stage**:
 
 Each operation gets its own directory. Each stage of that operation gets a sub-directory. Files inside a stage directory are the hook scripts. Filenames follow the pattern `<rank>-<name>`, for example `10-check_system_health.sh`. **Lower ranks run earlier**, so use rank to control the order when you have multiple hooks for the same stage.
 
+Rugix Ctrl passes the standard output of hooks on to its standard error, which keeps its own output, such as JSON events, intact.
+
 Hooks receive the operation name as `$1` and the stage as `$2`. You can either branch on those (handy if you symlink the same script into several stages) or ignore them and rely on the path. **A hook should do nothing for unknown arguments**; operations and stages may be added in future versions.
 
 ## Example: Pre-Commit Health Check

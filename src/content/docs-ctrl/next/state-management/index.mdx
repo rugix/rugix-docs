@@ -60,6 +60,7 @@ Have a look at the [`core/persist-root-home`](https://github.com/rugix/rugix-bak
 :::
 
 Note that you can put multiple `[[persist]]` sections into a single file and also use a section with `file = "/path/to/file"` to persist a file instead of a directory.
+Rugix Ctrl reads `/etc/rugix/state.toml` first and then the files in `/etc/rugix/state` in the order of their names. `[[persist]]` entries of all files combine, and the first `overlay` setting wins. If it cannot read or parse a `*.toml` file, the boot fails instead of continuing without the declared state. As in earlier versions, other files take part in the same order if they hold a valid configuration, but they are deprecated.
 You will find the full schema for these configuration files below.
 
 ### Factory Reset

@@ -73,3 +73,15 @@ Set `data-partition.fail-on-mount-error = true` only when continuing without per
 unsafe. With the default fallback, Rugix emits a prominent diagnostic, records it on the config
 partition when possible, and reports an `Error` with an explanatory message and an `ephemeral`
 flag in machine-readable system information. Changes made in that mode do not survive reboot.
+
+With `fail-on-mount-error`, Rugix Ctrl stops the boot instead, as described below, and never
+starts the system without persistent data.
+
+## Failed Initialization
+
+If Rugix Ctrl's init fails, it reboots after 30 seconds unless the running boot group is known to
+be the default one. A boot group under trial is thereby rolled back to the default group,
+independent of the kernel's `panic=` setting, even if init fails before it can tell whether the
+group is under trial. On the default group, a failure in the later stages of init starts the
+system's init anyway when the boot flow cannot recover from failures in userspace, except after
+a failed data mount with `fail-on-mount-error`.

@@ -209,7 +209,9 @@ rugix-ctrl update install URL \
   --http-stall-timeout 120
 ```
 
-The stall timeout bounds idle waits, so a download that continues receiving data can run longer. DNS, connection, and request deadlines remain 60 seconds. Retry count and backoff can be tuned via `--http-max-retries`, `--http-retry-initial-backoff`, and `--http-retry-max-backoff`.
+The stall timeout bounds idle waits, so a download that continues receiving data can run longer. DNS, connection, and request deadlines remain 60 seconds.
+
+Rugix Ctrl retries transient errors, such as failed connections, stalls, and interrupted responses, for `--http-retry-timeout` seconds after the first failure, 10 minutes by default. Any progress resets this budget, and the time before the first failure, such as a stall, does not count against it. A last attempt may start at the end of the budget and then runs until its own deadlines. Retries back off from `--http-retry-initial-backoff` up to `--http-retry-max-backoff` seconds, 1 and 30 by default. A download therefore survives any number of network outages shorter than the retry timeout, however quickly its attempts fail. With range requests, it resumes where it stopped; without them, an interrupted response ends the download. Raise the retry timeout on networks with longer outages. `--http-max-retries` additionally limits the number of consecutive attempts, without a limit by default.
 
 Servers that do not support ranges fall back to a full streaming response; concurrency and range-size settings do not apply to that response. Use `--disable-range-queries` to select this streaming mode explicitly.
 
@@ -273,7 +275,7 @@ hash-algorithm = "sha512-256"
 chunker = "fixed-64"
 ```
 
-The `execute` mechanism is the most flexible delivery type.
+The `execute` mechanism is the most flexible delivery type. As with [custom slots](../system-updates/system-configuration#custom-slots), the end of input means that the handler has received the complete, verified payload, and a failed payload kills the handler.
 
 ### Block Encoding
 
@@ -313,7 +315,8 @@ To read the payload back, Rugix Ctrl uses the block index to restore the origina
 Block deduplication has two requirements.
 First, the payload must be written directly to the slot, with no postprocessing (piped through another tool).
 Second, the slot must support random access.
-Only `block` and `file` slots meet both, so deduplication is not compatible with `custom` slots; installing a deduplicated payload to a `custom` slot aborts the update.
+Only `block` and `file` slots meet both, so deduplication is not compatible with `custom` slots; installing a deduplicated payload with repeated blocks to a `custom` slot aborts the update before its handler starts.
+Rugix Bundler rejects deduplication for `execute` deliveries and delta-encoded payloads.
 
 **Dynamic Delta Updates.**
 The block index lets Rugix Ctrl fetch only the blocks it does not already have on the device, skipping the rest of the payload data.

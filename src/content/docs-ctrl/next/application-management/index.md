@@ -89,7 +89,7 @@ To roll back to the previous generation:
 rugix-ctrl apps rollback APP
 ```
 
-This deactivates the current generation and re-activates the most recent previously active generation. Since the old generation's files are still on disk, rollback is instant.
+This deactivates the current generation and re-activates the generation that was active most recently before it, which may have a higher number, for example after an earlier rollback. Since the old generation's files are still on disk, rollback is instant.
 
 If activation of a new generation fails, rollback to the previous generation is attempted automatically.
 
@@ -163,7 +163,7 @@ Over time, old generations accumulate on disk. To clean them up:
 rugix-ctrl apps gc [app] [--keep N]
 ```
 
-By default, this keeps the currently active generation and the last previously active one (for rollback). The `--keep` flag controls how many previous generations to retain. Generations that were never activated are removed, for example after a failed installation or activation. Staged generations are the exception: a complete generation installed with `--no-activate` is kept until it or a newer generation is activated. Afterwards, Rugix Ctrl deletes stored content that no remaining generation uses.
+By default, this keeps the currently active generation and the one active most recently before it (for rollback). The `--keep` flag controls how many previously active generations to retain, choosing the most recently active ones. Generations whose metadata cannot be read are kept. Generations that were never activated are removed, for example after a failed installation or activation. Staged generations are the exception: a complete generation installed with `--no-activate` is kept until it or a newer generation is activated. Afterwards, Rugix Ctrl deletes stored content that no remaining generation uses.
 
 ## Removing an App
 

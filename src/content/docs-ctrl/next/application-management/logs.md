@@ -55,7 +55,7 @@ With `--json`, Rugix Ctrl prints each record as a JSON object on its own line, d
 | `fields`     | Structured fields of the record, if any.                                       |
 | `truncated`  | `true` if Rugix Ctrl cut the record because it exceeded a length limit.        |
 
-Every line that a workload writes to its standard output or standard error becomes one record. Output that spans several lines, such as a stack trace, therefore spans several records. Logging structured records with the stack trace in a field keeps it in one record. Rugix Ctrl cuts messages at 64 KiB and lines of log output at 1 MiB, so that a misbehaving workload cannot make it read unbounded amounts of data into memory. It skips journal entries larger than 1 MiB, because it cannot parse them once cut.
+Every line that a workload writes to its standard output or standard error becomes one record. Output that spans several lines, such as a stack trace, therefore spans several records. Logging structured records with the stack trace in a field keeps it in one record. Rugix Ctrl cuts messages at 64 KiB and lines of log output at 1 MiB, so that a misbehaving workload cannot make it read unbounded amounts of data into memory. It skips journal entries larger than 1 MiB, because it cannot parse them once cut. It keeps the records of at most 16 MiB of recent lines, so it may print fewer records than `--lines` selects if they are large.
 
 ## Structured Logs
 
