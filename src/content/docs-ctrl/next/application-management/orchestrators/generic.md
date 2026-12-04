@@ -138,7 +138,9 @@ The working directory is set to the generation directory.
 
 ## Operations
 
-For `activate`, `deactivate`, `start`, and `stop`, a zero exit code means success and non-zero means failure (stderr is included in the error message).
+For `activate`, `deactivate`, `start`, and `stop`, a zero exit code means success and non-zero means failure (stderr is included in the error message). Rugix Ctrl waits until the script exits and every process that inherited its standard output or standard error has closed them, so redirect the output of processes that the script starts in the background.
+
+If the deactivation of the previous generation fails and both generations use the `generic` orchestrator, Rugix Ctrl still activates the new generation, so that a broken deactivation does not block updates. With different orchestrators, the update fails and the app keeps recording both generations until `rugix-ctrl apps recover` deactivates the previous one. `activate` should therefore take over a workload of the app that may still run, as `systemctl restart` or `docker compose up` do.
 
 The `status` operation must print a JSON object to stdout:
 

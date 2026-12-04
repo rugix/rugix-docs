@@ -26,6 +26,8 @@ stateDiagram-v2
 
 Activation, deactivation, generation switches, and configuration changes are all represented by the `Switching` state. Its `from` and `to` values are deployment pairs consisting of a generation and an optional device-specific configuration revision. The `from` deployment is deactivated first, then the `to` deployment is activated. If activation fails and a `from` deployment is available, rollback to that exact pair is attempted automatically. If rollback also fails, the app enters the `Error` state and requires manual intervention.
 
+Activating a generation in the `error` state first deactivates both generations it records. In the `switching`, `starting`, and `stopping` states, which an interrupted operation leaves, activation fails until `rugix-ctrl apps recover` has completed the operation. Configuration changes fail in these states and in the `error` state.
+
 Starting and stopping are represented by the `Starting` and `Stopping` states. The app's lifecycle state always returns to `Active` once the operation finishes; whether the workload itself is then running is reported separately by `status`. These states exist for crash recovery: if the system crashes while in one of them, the operation is replayed on the next boot.
 
 If the system crashes while in the `Switching`, `Starting`, or `Stopping` state, [crash recovery](#crash-recovery) retries the operation on the next boot.
@@ -49,7 +51,7 @@ Rugix Ctrl keeps the `.rugix` directory of a generation for itself. App payloads
 
 On the filesystem, each generation is a numbered subdirectory under `<app>/generations/`. The complete/incomplete state is determined by the presence of a `.rugix/complete` marker file inside the generation directory.
 
-When a generation is successfully activated, the `lastActivated` timestamp in `.rugix/generation.json` is updated. Rollback only considers generations that have been activated at least once, ensuring it never targets a generation that was installed but never activated.
+When a generation is successfully activated, the `lastActivated` timestamp and the `activationSequence` in `.rugix/generation.json` are updated. The sequence orders the activations of an app's generations even if the clock jumps, as it can on devices without a real-time clock. Activations without a sequence, by Rugix Ctrl 1.5 and earlier, are ordered by time: before those with one, or after them if they happened after the newest activation with a sequence, as after a downgrade. The next activation gives the latter sequences. Rollback only considers generations that have been activated at least once, ensuring it never targets a generation that was installed but never activated.
 
 ## Storage Layout
 
@@ -92,7 +94,7 @@ Key aspects:
 - **Current generation.** The relative `current` symlink points to the activated generation. It remains available while its workload is stopped or starting. During a deployment switch, it continues to point to the previous generation until activation succeeds, then Rugix replaces it atomically. It also remains available during deactivation until the app becomes `Inactive`. It is absent in the `Inactive` and `Error` states and during an initial activation with no previous generation. Generations may contain compatibility metadata in `.rugix/components` and optional health definitions supplied by app payloads in `.rugix/health/nodes`. External readers can discover these files through `<apps-dir>/*/current/.rugix/`; they should skip missing directories. The symlink exposes the files but does not load health definitions by itself.
 - **Persistent data directory.** The `data/` directory is shared across all generations. It is the right place for databases, caches, or any state that should survive app updates.
 - **Complete marker.** The `.rugix/complete` file is written only after all payloads for a generation have been fully extracted. Its absence means the generation is incomplete.
-- **Generation metadata.** The `.rugix/generation.json` file stores the generation number, creation timestamp, `lastActivated` timestamp, the configuration revision used for the most recent successful activation, the `origin` supplied with `apps install --origin`, if any, and whether it was installed with `--no-activate` (`staged`). Rollback only considers generations where `lastActivated` is set. Garbage collection removes generations without `lastActivated`, unless they are complete, staged, and newer than every activated generation.
+- **Generation metadata.** The `.rugix/generation.json` file stores the generation number, creation timestamp, `lastActivated` timestamp, the `activationSequence` of the last activation, the configuration revision used for the most recent successful activation, the `origin` supplied with `apps install --origin`, if any, and whether it was installed with `--no-activate` (`staged`). Rollback only considers complete generations where `lastActivated` is set. Garbage collection removes incomplete generations and generations without `lastActivated`, unless they are complete, staged, and newer than every activated generation.
 - **Configuration revisions.** Device-specific JSON documents are immutable, numbered files under `configurations/`. The directory is restricted to root. `.rugix/configuration-state.json` records the desired revision and highest allocated revision independently from lifecycle state, ensuring a revision number is never reused for different content.
 - **State file.** The `.rugix/state.json` file tracks the app's lifecycle state, including the configuration revisions in intermediate states used for [crash recovery](#crash-recovery).
 - **Format file.** The `.rugix/format.json` file records the [format version](#format-versions) of the app directory. Rugix Ctrl writes it when it first changes the app. An app directory without it has version 1.
@@ -230,9 +232,9 @@ The state file records one of:
 - **`active`**: a generation is active and ready to run.
 - **`starting`**: the workload of an active generation is being started.
 - **`stopping`**: the workload of an active generation is being stopped.
-- **`error`**: a transition and automatic rollback both failed. Records the `from` generation (previously active, if any), the `to` generation (that failed to activate), and an error message. Crash recovery attempts to re-activate the `from` generation first, falling back to the `to` generation if that also fails.
+- **`error`**: a transition and automatic rollback both failed. Records the `from` generation (previously active, if any), the `to` generation (that failed to activate), and an error message. Crash recovery attempts to re-activate the `from` generation first, falling back to the `to` generation if that also fails. It skips generations that would add component problems.
 
-If the system crashes while in the `switching` state, recovery retries the switch forward. If it crashes in the `starting` or `stopping` state, recovery replays the start or stop operation and then transitions back to `active`.
+If the system crashes while in the `switching` state, recovery retries the switch forward, unless the target would add [component problems](../../updates/compatibility), such as a resource that another app claimed meanwhile. Then it stops the target and returns to the `from` deployment. If it crashes in the `starting` or `stopping` state, recovery replays the start or stop operation and then transitions back to `active`.
 
 When a switch _fails_ rather than being interrupted (the operation returns an error), the previous generation is automatically rolled back. If rollback also fails, the app transitions to the `error` state.
 

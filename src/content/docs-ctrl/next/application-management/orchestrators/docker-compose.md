@@ -139,7 +139,7 @@ The orchestrator drives Docker directly via `docker compose` and the Docker daem
 | Operation  | Implementation                                                                 |
 | ---------- | ------------------------------------------------------------------------------ |
 | activate   | Loads all images, then runs `docker compose up -d --wait` (see Health Checks). |
-| status     | Checks `docker compose ps --format json` output.                               |
+| status     | Checks `docker compose ps --all --format json` output.                         |
 | deactivate | Runs `docker compose down`, then removes Rugix-owned image tags.               |
 | start      | Runs `docker compose up -d --wait` (without image loading).                    |
 | stop       | Runs `docker compose stop`.                                                    |
@@ -153,7 +153,9 @@ The orchestrator drives Docker directly via `docker compose` and the Docker daem
 
 **Volumes:** `docker compose down` keeps named volumes, so their data survives updates and rollbacks like the data directory. `rugix-ctrl apps remove` keeps them as well. Remove them with `docker volume rm` if the data is no longer needed.
 
-**Failed teardown:** Deactivation only logs a warning if `docker compose down` fails, for example, because the Docker daemon is not running. Updates and `rugix-ctrl apps remove` then continue, so containers of the app may remain. Remove them with `docker compose --project-name APP down`.
+**Failed teardown:** Deactivation fails if `docker compose down` fails, for example, because the Docker daemon is not running. An update to a generation that also uses Docker Compose still activates it, because its `docker compose up` takes over the app's Compose project. This assumes that both generations use the same Docker daemon. If the configuration of an app changes `DOCKER_HOST` or `DOCKER_CONTEXT` between generations, the previous generation must stop cleanly, or its containers keep running. `rugix-ctrl apps remove` keeps the app installed, so that its containers do not keep running without the files that manage them.
+
+**Status:** The app runs while at least one of its containers runs. It has failed if another container is in a state other than running or exited with code 0, which a one-shot service reaches once it completed. Without running containers, the app is stopped, whether `rugix-ctrl apps stop` stopped it or its containers exited.
 
 ## Health Checks
 
