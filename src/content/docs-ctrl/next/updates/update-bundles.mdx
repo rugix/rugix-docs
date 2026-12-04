@@ -313,7 +313,8 @@ To read the payload back, Rugix Ctrl uses the block index to restore the origina
 Block deduplication has two requirements.
 First, the payload must be written directly to the slot, with no postprocessing (piped through another tool).
 Second, the slot must support random access.
-Only `block` and `file` slots meet both, so deduplication is not compatible with `custom` slots; installing a deduplicated payload to a `custom` slot aborts the update.
+Only `block` and `file` slots meet both, so deduplication is not compatible with `custom` slots; installing a deduplicated payload with repeated blocks to a `custom` slot aborts the update before its handler starts.
+Rugix Bundler rejects deduplication for `execute` deliveries and delta-encoded payloads.
 
 **Dynamic Delta Updates.**
 The block index lets Rugix Ctrl fetch only the blocks it does not already have on the device, skipping the rest of the payload data.
