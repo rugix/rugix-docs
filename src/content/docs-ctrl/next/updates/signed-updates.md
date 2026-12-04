@@ -106,6 +106,8 @@ The externally created CMS signature file can then be added to a bundle using th
 rugix-bundler signatures add BUNDLE signed-metadata.cms OUT
 ```
 
+It refuses a signature that does not sign `BUNDLE`.
+
 This allows any external tool to be used to create a CMS signature for a bundle and then add it to the bundle.
 In particular, this allows PKCS#11-compatible HSMs to be used for signing through `openssl cms`.
 
