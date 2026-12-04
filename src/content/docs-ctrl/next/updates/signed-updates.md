@@ -106,6 +106,8 @@ The externally created CMS signature file can then be added to a bundle using th
 rugix-bundler signatures add BUNDLE signed-metadata.cms OUT
 ```
 
+It refuses a signature that does not sign `BUNDLE`.
+
 This allows any external tool to be used to create a CMS signature for a bundle and then add it to the bundle.
 In particular, this allows PKCS#11-compatible HSMs to be used for signing through `openssl cms`.
 
@@ -114,10 +116,18 @@ In particular, this allows PKCS#11-compatible HSMs to be used for signing throug
 To verify that a bundle has been signed by a root of trust, use:
 
 ```shell
-rugix-bundler signatures verify BUNDLE CERT
+rugix-bundler signatures verify BUNDLE CERT...
 ```
 
-The certificate does not need to be the certificate used for signing; it can be any certificate serving as a root of trust for which a certificate chain can be established using the certificates embedded in the CMS signature.
+The certificates do not need to be the certificates used for signing; they can be any certificates serving as roots of trust for which a certificate chain can be established using the certificates embedded in the CMS signature.
+The bundle is accepted if a signature chains to any of the given roots.
+
+The command applies the same check as Rugix Ctrl.
+To check a bundle against a device that [restricts key algorithms](#requiring-post-quantum-signatures), pass the same algorithms with `--algorithm`:
+
+```shell
+rugix-bundler signatures verify --algorithm ml-dsa-65 --algorithm ml-dsa-87 BUNDLE CERT
+```
 
 ### Signer Certificate Policy
 
