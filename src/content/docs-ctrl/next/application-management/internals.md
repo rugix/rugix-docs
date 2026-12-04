@@ -45,6 +45,8 @@ stateDiagram-v2
 
 Incomplete generations are always safe to purge, whether they result from an interrupted installation or an interrupted removal.
 
+Rugix Ctrl keeps the `.rugix` directory of a generation for itself. App payloads can only add [health nodes](../../reference/system-runtime/health) in `.rugix/health/nodes`, and Rugix Ctrl rejects bundles that write anywhere else in `.rugix`.
+
 On the filesystem, each generation is a numbered subdirectory under `<app>/generations/`. The complete/incomplete state is determined by the presence of a `.rugix/complete` marker file inside the generation directory.
 
 When a generation is successfully activated, the `lastActivated` timestamp in `.rugix/generation.json` is updated. Rollback only considers generations that have been activated at least once, ensuring it never targets a generation that was installed but never activated.

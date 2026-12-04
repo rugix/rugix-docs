@@ -273,7 +273,7 @@ hash-algorithm = "sha512-256"
 chunker = "fixed-64"
 ```
 
-The `execute` mechanism is the most flexible delivery type.
+The `execute` mechanism is the most flexible delivery type. As with [custom slots](../system-updates/system-configuration#custom-slots), the end of input means that the handler has received the complete, verified payload, and a failed payload kills the handler.
 
 ### Block Encoding
 
