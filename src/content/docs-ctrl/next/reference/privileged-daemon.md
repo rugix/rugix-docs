@@ -67,8 +67,8 @@ The socket protocol remains an internal implementation detail.
 An unprivileged caller cannot select its own trust policy by default. The daemon
 rejects explicit bundle hashes, explicit root certificates, verification
 bypasses, missing-block-index overrides, and compatibility-check bypasses.
-Configured certificate roots from `/etc/rugix/ctrl.toml` remain available
-because the daemon loads them itself.
+Configured signature roots and policies from `/etc/rugix/ctrl.toml` remain
+available because the daemon loads them itself.
 
 Development systems can opt into those overrides:
 
