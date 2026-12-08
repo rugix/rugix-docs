@@ -50,6 +50,7 @@ This command:
 - `--service` specifies the systemd unit template.
 - `--include` adds extra files or directories to the bundle.
 - `--config-schema` and `--config-default` include the app's optional [JSON configuration contract](../../configuration).
+- `--export` declares an [export](../../exports), a service that the app offers for access from outside the device, such as a web interface. The option may be repeated.
 - `--metadata-file` includes a JSON file as `app-meta.json`, which `rugix-ctrl apps info` reports as the `metadata` of the generation. `rugix-ctrl apps list` reports it for the active generation.
 
 ### 3. Install on the Device
@@ -78,14 +79,14 @@ The generation directory must contain:
 
 ## Lifecycle Operations
 
-| Operation  | Implementation                                                                                                                                                                                         |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Operation  | Implementation                                                                                                                                                                                           |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | activate   | Renders the unit template, writes it to `.rugix/systemd/units/` in the generation directory and `/run/systemd/system/`, runs `daemon-reload`, then `systemctl enable --runtime` and `systemctl restart`. |
-| status     | Maps `systemctl is-active` output to running/stopped/failed/unknown.                                                                                                                                   |
-| deactivate | Runs `systemctl stop` and `systemctl disable --runtime`, removes the runtime unit file, runs `daemon-reload`.                                                                                          |
-| start      | Runs `systemctl start`.                                                                                                                                                                                |
-| stop       | Runs `systemctl stop`.                                                                                                                                                                                 |
-| logs       | Runs `journalctl --unit` for the service of the app (see Logs).                                                                                                                                        |
+| status     | Maps `systemctl is-active` output to running/stopped/failed/unknown.                                                                                                                                     |
+| deactivate | Runs `systemctl stop` and `systemctl disable --runtime`, removes the runtime unit file, runs `daemon-reload`.                                                                                            |
+| start      | Runs `systemctl start`.                                                                                                                                                                                  |
+| stop       | Runs `systemctl stop`.                                                                                                                                                                                   |
+| logs       | Runs `journalctl --unit` for the service of the app (see Logs).                                                                                                                                          |
 
 **Activation and rollback:** Activation restarts the unit, so that the activated generation replaces a process of a previous `binary` generation whose deactivation failed. It succeeds once `systemctl restart` succeeds, and only a failed activation makes Rugix Ctrl roll back to the previous generation. When that happens depends on the service type. For `Type=simple`, the default, `systemctl restart` succeeds as soon as systemd has forked the process, so a binary that crashes right after starting does not cause a rollback. With `Type=exec`, it also fails if the binary cannot be executed. With `Type=notify`, it waits until the service reports readiness with [`sd_notify`](https://www.freedesktop.org/software/systemd/man/latest/sd_notify.html) and fails if the service exits before.
 

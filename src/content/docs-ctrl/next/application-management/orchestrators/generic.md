@@ -75,6 +75,7 @@ This command:
 **Options:**
 
 - `--include` adds extra files or directories to the bundle (e.g., binaries, configuration, data files that the orchestrator script needs).
+- `--export` declares an [export](../../exports), a service that the app offers for access from outside the device, such as a web interface. The option may be repeated.
 - `--metadata-file` includes a JSON file as `app-meta.json`, which `rugix-ctrl apps info` reports as the `metadata` of the generation. `rugix-ctrl apps list` reports it for the active generation.
 - `--config-schema` and `--config-default` include the app's optional [JSON configuration contract](../../configuration).
 

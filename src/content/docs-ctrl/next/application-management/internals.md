@@ -147,10 +147,11 @@ SERVER_URL = "/serverUrl"
 | `configuration.default`      | Path of the default configuration document, relative to the generation directory.                                                                                                             |
 | `docker-compose.environment` | Environment variables [projected from the configuration](../orchestrators/docker-compose#projecting-configuration-values), each mapped to a JSON Pointer.                                     |
 | `logs.format`                | Format of the lines that the workload writes: `text` or [`json`](../logs#structured-logs). Defaults to `text`.                                                                                |
+| `exports`                    | List of [exports](../exports), services that the workload offers for access from outside the device.                                                                                          |
 
 The [JSON Schema of the manifest](https://github.com/rugix/rugix/blob/main/schemas/rugix-app-manifest.schema.json) describes the same fields.
 
-Before Rugix Ctrl marks a new generation complete, it checks that the manifest has a supported format version and a known orchestrator, and, if the manifest declares both, that the default configuration matches the schema. A bundle that fails these checks does not install, even with `--no-activate`. Rugix Ctrl warns about fields it does not know and otherwise ignores them.
+Before Rugix Ctrl marks a new generation complete, it checks that the manifest has a supported format version and a known orchestrator, and, if the manifest declares both, that the default configuration matches the schema. A bundle that fails these checks does not install, even with `--no-activate`. Rugix Ctrl warns about fields it does not know and otherwise ignores them. It also warns about [exports it cannot fully interpret](../exports#compatibility), which never prevent the installation.
 
 ## Format Versions
 
