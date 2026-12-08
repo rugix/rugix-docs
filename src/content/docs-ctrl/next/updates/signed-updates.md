@@ -12,7 +12,7 @@ Updates can also be signed using the PKCS#11 interface, which allows for secure 
 
 ## Verification Is Mandatory
 
-Rugix Ctrl **requires every bundle to be verified before installation**, either by a valid embedded signature against a configured root certificate or by an explicit bundle hash passed via `--bundle-hash`. If neither is provided, the installation is refused.
+Rugix Ctrl **requires every bundle to be verified before installation**, either by embedded signatures that satisfy the [configured signature settings](#configuring-signature-verification-on-devices) or by an explicit bundle hash passed via `--bundle-hash`. If neither is provided, the installation is refused.
 
 This applies uniformly to [system updates](../system-updates/), [incremental updates](../incremental-updates), and [application updates](../../application-management/): the same bundle format means the same verification rules.
 
@@ -72,7 +72,7 @@ openssl genpkey -algorithm ML-DSA-65 -out signer.key
 
 Rugix Ctrl supports ML-DSA since version 1.5.1. Rugix Ctrl 1.5.0 and earlier cannot verify ML-DSA signatures.
 While such devices remain in the field, sign each bundle with both the existing key and the ML-DSA key.
-A bundle can carry multiple signatures, and Rugix Ctrl accepts a bundle when any of them verifies:
+A bundle can carry multiple signatures, and with configured `roots`, Rugix Ctrl accepts a bundle when any of them verifies:
 
 ```shell
 rugix-bundler signatures sign BUNDLE ecdsa-signer.crt ecdsa-signer.key bundle-ecdsa.rugixb
@@ -132,6 +132,15 @@ To check a bundle against a device that [restricts key algorithms](#requiring-po
 rugix-bundler signatures verify --algorithm ml-dsa-65 --algorithm ml-dsa-87 BUNDLE CERT
 ```
 
+To check a bundle against all signature settings of a device, including [signature policies](#requiring-multiple-signatures), pass the device's configuration file instead of certificates:
+
+```shell
+rugix-bundler signatures verify --config ctrl.toml BUNDLE
+```
+
+The configuration refers to root certificates by path, and relative paths are resolved against the working directory.
+To run the check on another machine, use a copy of the configuration whose paths point to local copies of the root certificates.
+
 ### Signer Certificate Policy
 
 Use a dedicated CA for update signing. Rugix Ctrl accepts a signer certificate only when it chains to a configured root, is valid at the device's current time, and permits digital signatures if it declares key usage. A signer certificate must not be a CA. If it declares extended key usage, that usage must include code signing. A certificate without extended key usage is also accepted, so a general-purpose CA can authorize more signers than intended.
@@ -158,7 +167,7 @@ The CA certificates in a chain can use different algorithms than the signer cert
 
 ### Verification Resource Limits
 
-A bundle can carry at most 16 CMS messages, each at most 16 KiB, within a signature section of at most 256 KiB. Each CMS message can contain at most 16 signer entries. A message succeeds when at least one signer passes verification against a configured root.
+A bundle can carry at most 16 CMS messages, each at most 16 KiB, within a signature section of at most 256 KiB. Each CMS message can contain at most 16 signer entries. A message counts as a valid signature when at least one of its signer entries verifies.
 
 These limits accommodate ordinary signing certificates and intermediate chains. Bundles exceeding them are rejected.
 
@@ -174,7 +183,7 @@ roots = ["/etc/rugix/root.crt"]
 ```
 
 With this configuration, Rugix Ctrl will automatically verify bundle signatures against the specified root certificate when installing updates.
-The root certificate can also be specified on the command line with `--root-cert CERT`, which overrides the configured default.
+The root certificate can also be specified on the command line with `--root-cert CERT`, which replaces the configured roots.
 
 ### Requiring Post-Quantum Signatures
 
@@ -197,3 +206,52 @@ Only CA certificates can use `ecdsa-p521` keys.
 Rugix Ctrl supports this setting since version 1.5.1. Rugix Ctrl 1.5.0 and earlier silently ignore it.
 If a device can roll back to an image with such a version, that image accepts classical signatures from the roots it trusts.
 Installing with `--bundle-hash` skips signature verification and therefore the restriction.
+
+### Requiring Multiple Signatures
+
+With `roots`, a single signing key can authorize an update.
+Some setups require several signatures on every bundle instead.
+For example, a hybrid setup requires both a classical and a post-quantum signature, so that bundles stay protected as long as one of the two algorithms remains secure.
+Signature policies express such requirements:
+
+```toml title="/etc/rugix/ctrl.toml"
+[[signatures.policies]]
+signers = [
+  { roots = ["/etc/rugix/ecdsa-root.crt"], algorithms = ["ecdsa-p256", "ecdsa-p384"] },
+  { roots = ["/etc/rugix/ml-dsa-root.crt"], algorithms = ["ml-dsa-65", "ml-dsa-87"] },
+]
+```
+
+Each entry of `signers` describes a signature that the bundle must carry.
+A signature matches an entry when it chains to one of the entry's `roots` and satisfies its `algorithms`, which restrict the whole chain [as described above](#requiring-post-quantum-signatures).
+Without `algorithms`, an entry accepts every supported algorithm.
+The policy is satisfied when every entry is matched.
+To produce such a bundle, sign it once with each key, as shown in [Signing with ML-DSA](#signing-with-ml-dsa).
+
+A single signature can match several entries if it chains to the roots of each, for example, because one root has certified the other's CA.
+In the hybrid policy above, the algorithm restrictions rule this out: no signature satisfies both.
+
+Policies also let several parties approve each update.
+For example, the following policy requires signatures from a vendor and a customer, each chaining to its own root:
+
+```toml title="/etc/rugix/ctrl.toml"
+[[signatures.policies]]
+signers = [
+  { roots = ["/etc/rugix/vendor-root.crt"] },
+  { roots = ["/etc/rugix/customer-root.crt"] },
+]
+```
+
+The two approvals stay independent only while each party keeps its own signing key and neither root certifies signers of the other party, as a signer certified by both roots would match both entries.
+
+With several policies, Rugix Ctrl accepts a bundle when its signatures satisfy at least one of them.
+The top-level `roots` and `algorithms` settings are equivalent to a single policy with a single entry and cannot be combined with `policies`.
+Likewise, `--root-cert` cannot be used when policies are configured, as it would reduce them to a single root.
+
+Rugix Ctrl checks the signature settings when it loads its configuration.
+It refuses a configuration with an invalid policy, such as one without signers, and a configuration with signature settings it does not know.
+Later versions may add settings that restrict policies further, and ignoring them would accept bundles that the configuration is meant to reject.
+While Rugix Ctrl refuses its configuration, its operations fail, including those unrelated to updates, and its daemon does not start.
+
+Rugix Ctrl supports signature policies since version 1.5.2.
+Earlier versions fail to load a configuration with `policies` but without `roots`, and they ignore unknown signature settings.
