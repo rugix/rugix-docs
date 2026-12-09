@@ -110,6 +110,8 @@ By default, Rugix Ctrl reboots the device as soon as an update is installed, swi
 - `--reboot set` tells the bootloader to boot into the new system on the next restart, without rebooting now (might not survive a hard power cycle).
 - `--reboot deferred` has Rugix Ctrl itself record the pending switch and carry it out on the next boot. It is only available for A/B setups and requires [state management](../../state-management/).
 
+[Incremental updates](../incremental-updates) never switch boot groups and only accept `--reboot yes` and `--reboot no`.
+
 For example, to install an update in the background, without rebooting:
 
 ```shell

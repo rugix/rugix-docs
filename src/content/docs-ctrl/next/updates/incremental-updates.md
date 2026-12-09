@@ -27,4 +27,6 @@ rugix-ctrl update install BUNDLE_OR_URL
 
 Because no boot group is required, you do not have to specify one. Bundle verification, [delta updates](../delta-updates), and streaming installation work exactly as they do for system updates.
 
+Rugix Ctrl does not reboot after an incremental update unless you pass `--reboot yes`, which restarts the running system without switching to another boot group. `--reboot set` and `--reboot deferred` switch boot groups, so Rugix Ctrl rejects them for incremental updates before it installs anything.
+
 For the manifest format, the `update-type` field, and the available payload delivery handlers, see the [Update Bundles reference](../update-bundles).
