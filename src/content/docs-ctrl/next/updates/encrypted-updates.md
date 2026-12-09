@@ -22,7 +22,7 @@ Envelopes are small files, delivered separately from the bundle or embedded into
 Adding an envelope changes neither the bundle hash nor its signatures, so a single signed bundle can serve any number of audiences: to give an audience access, you give it an envelope.
 
 The signed header of a bundle contains a _commitment_ to the content key, a value that identifies the key without revealing it.
-Rugix Ctrl checks the signatures first and accepts a content key only if it matches the commitment.
+Rugix Ctrl decrypts a bundle only after it has verified the signatures or the [bundle hash](../update-bundles#installing-a-bundle), and accepts a content key only if it matches the commitment.
 This way, a corrupted or forged envelope can only make an installation fail. It cannot make a bundle decrypt to anything other than its signed content.
 Envelopes need neither protection nor signatures: they are useless without a pre-shared key and cannot change what a device installs.
 
@@ -59,6 +59,7 @@ rugix-bundler encryption generate-psk fleet.psk
 ```
 
 The command prints the key's identifier, by which envelopes name their recipients. `rugix-bundler encryption psk-id fleet.psk` prints it again.
+Identifiers are public: they reveal nothing about the key.
 
 A key envelope wraps a content key for one or more pre-shared keys:
 
@@ -83,6 +84,9 @@ rugix-bundler encryption embed-envelope update.rugixb fleet.rugixk update-fleet.
 rugix-bundler delta --old-content-key old.key --new-content-key release.key \
     --encrypt-with release.key old.rugixb update.rugixb delta.rugixb
 ```
+
+A delta bundle contains the new release, so Rugix Bundler refuses to create one from encrypted bundles without `--encrypt-with`.
+Encrypting it with the content key of the new bundle lets the same envelopes serve both.
 
 ### Inspecting and Unpacking
 
@@ -110,7 +114,10 @@ rugix-ctrl update install --key-envelope fleet.rugixk https://updates.example.co
 
 `rugix-ctrl apps install` and `rugix-ctrl bundle inspect` take the same option, which may be repeated.
 Rugix Ctrl also uses the envelopes embedded in a bundle, so bundles with an embedded envelope install without the option.
-Rugix Ctrl tries the envelopes that wrap the bundle's content key for one of the configured pre-shared keys. If none does, the installation fails before Rugix Ctrl writes anything.
+Rugix Ctrl tries the envelopes that wrap the bundle's content key for one of the configured pre-shared keys and skips invalid ones. If none yields the content key, the installation fails before Rugix Ctrl writes anything.
+
+Rugix Ctrl decrypts a bundle only once its header is authentic: its signatures must satisfy the [signature settings](../signed-updates#configuring-signature-verification-on-devices), or its hash must be given with `--bundle-hash`.
+`--insecure-skip-bundle-verification` therefore does not install encrypted bundles, and `rugix-ctrl bundle inspect` shows the content of an encrypted bundle only if its signatures satisfy the signature settings.
 
 Versions of Rugix Ctrl without encryption support reject encrypted bundles.
 If devices can roll back to a system with such a version, keep a way to update them with unencrypted bundles.
@@ -124,6 +131,9 @@ To replace a key, distribute the new key to the devices and wrap new content key
 
 Encryption protects bundles, not the installed software.
 Rugix Ctrl writes decrypted payloads to the device, where measures of the device itself protect them, such as secure boot and an [encrypted data partition](../../state-management/#data-partition-driver).
+
+Encryption also does not hide how a device downloads a bundle.
+When Rugix Ctrl installs a bundle over HTTP and reuses blocks that the device already has, the byte ranges it requests show the server which parts of a release changed.
 
 ## Reference
 
