@@ -118,7 +118,7 @@ export const footerColumns: FooterColumn[] = [
       },
       {
         label: "Security Policy",
-        href: "https://github.com/rugix/rugix/blob/main/SECURITY.md",
+        href: "https://github.com/rugix/.github/blob/main/SECURITY.md",
         external: true,
       },
       { label: "Trademark Policy", href: "/legal/trademark-policy" },
