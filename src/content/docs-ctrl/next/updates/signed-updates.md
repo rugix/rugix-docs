@@ -22,6 +22,8 @@ The hash-based path is useful when you control the distribution channel end-to-e
 
 A signature covers the bundle's _header_, which itself contains hashes of every payload. Together with the [hash-tree integrity model](../update-bundles#bundle-integrity) of the bundle format, verifying the signature once at the start lets Rugix Ctrl trust each block as it is read during streaming installation. Nothing untrusted ever lands on disk.
 
+For an [encrypted bundle](../encrypted-updates), the signature covers the encrypted header together with a commitment to the content key. Rugix Ctrl checks the signature before it decrypts anything, and anyone can verify the signature without the content key.
+
 ## Signing Bundles
 
 To sign a bundle, you need a certificate and a private key.
