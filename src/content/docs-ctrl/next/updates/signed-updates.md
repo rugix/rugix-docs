@@ -167,13 +167,15 @@ The CA certificates in a chain can use different algorithms than the signer cert
 
 ### Verification Resource Limits
 
-A bundle can carry at most 16 CMS messages, each at most 64 KiB, within a signature section of at most 256 KiB. Each CMS message can contain at most 16 signer entries, and each collection within it, such as its certificates, at most 256 elements. A message counts as a valid signature when at least one of its signer entries verifies.
+A bundle can carry at most 16 CMS messages within a signature section of at most 256 KiB. Rugix Ctrl rejects bundles that exceed these limits.
 
-These limits accommodate ordinary signing certificates and intermediate chains. Bundles exceeding them are rejected.
+Each CMS message is checked only if it is at most 64 KiB. Rugix Ctrl ignores a larger message and logs a warning, and the other messages of the bundle decide whether it is accepted. This way, later versions can raise the limit without making bundles with larger messages invalid. Each checked message can contain at most 16 signer entries, and each collection within it, such as its certificates, at most 256 elements. A message counts as a valid signature when at least one of its signer entries verifies.
+
+These limits accommodate ordinary signing certificates and intermediate chains.
 
 ML-DSA keys and signatures are larger than classical ones. When the whole chain uses ML-DSA-87, a CMS message with the signer certificate takes about 12 KiB, and each intermediate certificate adds about 7.5 KiB. A message with three intermediate certificates takes about 35 KiB.
 
-Rugix Ctrl accepts CMS messages of up to 64 KiB since version 1.6.0. Rugix Ctrl 1.5.1 and earlier accept at most 16 KiB per message and reject a bundle with a larger message, even if another signature of the bundle verifies. While such devices remain in the field, including in rollback images, keep each signature at most 16 KiB.
+Rugix Ctrl checks CMS messages of up to 64 KiB and ignores larger ones since version 1.6.0. Rugix Ctrl 1.5.1 and earlier check messages of at most 16 KiB and reject a bundle with a larger message, even if another signature of the bundle verifies. While such devices remain in the field, including in rollback images, keep each signature at most 16 KiB.
 
 ## Configuring Signature Verification on Devices
 
