@@ -253,5 +253,5 @@ It refuses a configuration with an invalid policy, such as one without signers, 
 Later versions may add settings that restrict policies further, and ignoring them would accept bundles that the configuration is meant to reject.
 While Rugix Ctrl refuses its configuration, its operations fail, including those unrelated to updates, and its daemon does not start.
 
-Rugix Ctrl supports signature policies since version 1.5.2.
+Rugix Ctrl supports signature policies since version 1.6.0.
 Earlier versions fail to load a configuration with `policies` but without `roots`, and they ignore unknown signature settings.

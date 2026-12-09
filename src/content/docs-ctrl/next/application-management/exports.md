@@ -90,6 +90,8 @@ An export carries no authentication. A tool that makes an export reachable decid
 
 ## Compatibility
 
-Later versions of Rugix add protocols and optional fields to exports without changing the [format version](../internals#format-versions) of the manifest. So that no Rugix Ctrl version acts on a partial understanding of an export, Rugix Ctrl skips an export with a protocol or a field that it does not know, or with an invalid value, and reports the other exports. Skipped exports never prevent the installation or activation of an app. Rugix Ctrl logs a warning for each of them when it installs the generation. Rugix Ctrl versions without support for exports ignore them.
+Rugix Ctrl and Rugix Bundler support exports since version 1.6.0. Rugix Ctrl 1.5.1 and earlier ignore them.
+
+Later versions of Rugix add protocols and optional fields to exports without changing the [format version](../internals#format-versions) of the manifest. So that no Rugix Ctrl version acts on a partial understanding of an export, Rugix Ctrl skips an export with a protocol or a field that it does not know, or with an invalid value, and reports the other exports. Skipped exports never prevent the installation or activation of an app. Rugix Ctrl logs a warning for each of them when it installs the generation.
 
 Fields whose names start with `x-` are reserved for management tools. Rugix Ctrl does not interpret them, never skips an export because of them, and reports them unchanged as `extensions` of the export. `--export` does not support them.
