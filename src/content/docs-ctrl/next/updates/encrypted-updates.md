@@ -14,6 +14,7 @@ Encryption complements [signatures](../signed-updates). A signature shows who cr
 A bundle is encrypted with a random _content key_.
 Encryption covers the bundle header with the manifest, the payload headers with their block hashes, and every payload block.
 Without the content key, a bundle reveals its signatures, its encryption parameters, and the number and sizes of its payloads, but nothing about what it installs and where.
+The encryption parameters identify the content key without revealing it, so observers can tell which bundles share a content key.
 Because Rugix Ctrl still verifies each block as it reads it, encrypted bundles support streaming installation, deduplication, compression, and [delta updates](../delta-updates) like any other bundle.
 
 A bundle does not say who may decrypt it.
@@ -59,7 +60,7 @@ rugix-bundler encryption generate-psk fleet.psk
 ```
 
 The command prints the key's identifier, by which envelopes name their recipients. `rugix-bundler encryption psk-id fleet.psk` prints it again.
-Identifiers are public: they reveal nothing about the key.
+Identifiers reveal nothing about a key, but they do show which envelopes are for the same key.
 
 A key envelope wraps a content key for one or more pre-shared keys:
 
@@ -117,7 +118,7 @@ Rugix Ctrl also uses the envelopes embedded in a bundle, so bundles with an embe
 Rugix Ctrl tries the envelopes that wrap the bundle's content key for one of the configured pre-shared keys and skips invalid ones. If none yields the content key, the installation fails before Rugix Ctrl writes anything.
 
 Rugix Ctrl decrypts a bundle only once its header is authentic: its signatures must satisfy the [signature settings](../signed-updates#configuring-signature-verification-on-devices), or its hash must be given with `--bundle-hash`.
-`--insecure-skip-bundle-verification` therefore does not install encrypted bundles, and `rugix-ctrl bundle inspect` shows the content of an encrypted bundle only if its signatures satisfy the signature settings.
+`--insecure-skip-bundle-verification` therefore does not apply to encrypted bundles, and `rugix-ctrl bundle inspect` shows the content of an encrypted bundle only if its signatures satisfy the signature settings.
 
 Versions of Rugix Ctrl without encryption support reject encrypted bundles.
 If devices can roll back to a system with such a version, keep a way to update them with unencrypted bundles.
