@@ -91,3 +91,32 @@ Sidebar navigation per version is derived from the directory layout — see
 This repository is covered by
 [Tier 1: Core](https://rugix.org/support-commitment/#tier-core) of the Rugix
 Support Commitment.
+
+## Licensing
+
+The documentation and blog posts in `src/content/` are licensed under the
+[Creative Commons Attribution 4.0 International License](LICENSE-CC-BY-4.0)
+(CC BY 4.0). When you reuse them, credit "Rugix documentation by Silitics GmbH"
+with links to <https://rugix.org> and the license, and state whether you made
+changes.
+
+Code examples in the documentation, such as commands and configuration files,
+are also available under either MIT or Apache 2.0 at your option, so you can
+use them in your projects without attribution.
+
+Everything else, including the source code of the site, is licensed under
+either [MIT](LICENSE-MIT) or [Apache 2.0](LICENSE-APACHE) at your option.
+
+The licenses do not cover these images:
+
+- The Rugix logo files `public/img/logo.svg`, `public/img/og-logo.png`, and
+  `public/favicon.svg`.
+- The third-party logos in `public/img/logos/` and
+  `public/img/third-party-logos/`, which are trademarks of their owners.
+- The photos in `public/img/` and `public/img/authors/`, which belong to their
+  owners.
+
+Rugix is a registered trademark of Silitics GmbH. The Rugix logo is artwork of
+Silitics GmbH, with all rights reserved. The licenses do not grant rights to use
+either. The [Rugix Trademark Policy](https://rugix.org/legal/trademark-policy)
+governs the use of the name and the logo.
