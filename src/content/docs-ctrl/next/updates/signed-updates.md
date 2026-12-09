@@ -167,11 +167,13 @@ The CA certificates in a chain can use different algorithms than the signer cert
 
 ### Verification Resource Limits
 
-A bundle can carry at most 16 CMS messages, each at most 16 KiB, within a signature section of at most 256 KiB. Each CMS message can contain at most 16 signer entries. A message counts as a valid signature when at least one of its signer entries verifies.
+A bundle can carry at most 16 CMS messages, each at most 64 KiB, within a signature section of at most 256 KiB. Each CMS message can contain at most 16 signer entries, and each collection within it, such as its certificates, at most 256 elements. A message counts as a valid signature when at least one of its signer entries verifies.
 
 These limits accommodate ordinary signing certificates and intermediate chains. Bundles exceeding them are rejected.
 
-ML-DSA keys and signatures are larger than classical ones. When the whole chain uses ML-DSA-65, a CMS message with the signer certificate takes about 9 KiB, and about 15 KiB with an additional intermediate certificate. With ML-DSA-87 throughout, the message takes about 12 KiB, which leaves no room for an intermediate certificate.
+ML-DSA keys and signatures are larger than classical ones. When the whole chain uses ML-DSA-87, a CMS message with the signer certificate takes about 12 KiB, and each intermediate certificate adds about 7.5 KiB. A message with three intermediate certificates takes about 35 KiB.
+
+Rugix Ctrl accepts CMS messages of up to 64 KiB since version 1.6.0. Rugix Ctrl 1.5.1 and earlier accept at most 16 KiB per message and reject a bundle with a larger message, even if another signature of the bundle verifies. While such devices remain in the field, including in rollback images, keep each signature at most 16 KiB.
 
 ## Configuring Signature Verification on Devices
 
