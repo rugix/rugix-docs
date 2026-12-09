@@ -116,6 +116,8 @@ The licenses do not cover these images:
 - The photos in `public/img/` and `public/img/authors/`, which belong to their
   owners.
 
-Rugix and the Rugix logo are trademarks of Silitics GmbH. The licenses do not
-grant rights to use them. See the
-[Rugix Trademark Policy](https://rugix.org/legal/trademark-policy).
+Rugix is a registered trademark of Silitics GmbH in the European Union. The
+Rugix logo is artwork of Silitics GmbH, with all rights reserved. The licenses
+do not grant rights to use either. The
+[Rugix Trademark Policy](https://rugix.org/legal/trademark-policy) governs the
+use of the name and the logo.
