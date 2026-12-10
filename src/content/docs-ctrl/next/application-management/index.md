@@ -167,7 +167,7 @@ Over time, old generations accumulate on disk. To clean them up:
 rugix-ctrl apps gc [app] [--keep N]
 ```
 
-By default, this keeps the currently active generation and the one active most recently before it (for rollback). The `--keep` flag controls how many previously active generations to retain, choosing the most recently active ones. Generations whose metadata cannot be read are kept. Generations that were never activated are removed, for example after a failed installation or activation. Staged generations are the exception: a complete generation installed with `--no-activate` is kept until it or a newer generation is activated. Generations that [rollback protection](../updates/rollback-protection#garbage-collection) refuses are removed as well, unless the app's state references them. Afterwards, Rugix Ctrl deletes stored content that no remaining generation uses.
+By default, this keeps the currently active generation and the one active most recently before it (for rollback). The `--keep` flag controls how many previously active generations to retain, choosing the most recently active ones. Generations whose metadata cannot be read are kept. Generations that were never activated are removed, for example after a failed installation or activation. Staged generations are the exception: a complete generation installed with `--no-activate` is kept until it or a newer generation is activated. Afterwards, Rugix Ctrl deletes stored content that no remaining generation uses.
 
 ## Removing an App
 

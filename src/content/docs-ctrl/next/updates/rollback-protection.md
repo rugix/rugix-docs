@@ -63,9 +63,7 @@ Rugix Ctrl records the version and products with the installed app generation. I
 
 An active generation can keep running after an administrator raises the minimum above its version. If a switch fails, Rugix Ctrl can restore the previous generation. When recovering an interrupted switch, Rugix Ctrl checks the target before continuing forward and can restore the previous generation if the target is refused.
 
-### Garbage Collection
-
-`rugix-ctrl apps gc` removes generations refused by the current policy unless the app's state still references them. This protects the active generation and generations involved in a pending or failed switch. If a new system raises a minimum, wait until the system is committed before running garbage collection so the fallback system can still activate its generations if the trial fails.
+A generation kept by [garbage collection](../../application-management/#garbage-collection) still has to pass the current policy when you activate it.
 
 ## Overriding the Version Check
 
