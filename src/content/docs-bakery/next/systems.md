@@ -226,9 +226,9 @@ products = ["acme-gateway"]
 
 The predefined pipeline records both in the bundle's header. Signing the bundle
 authenticates them.
-`--bundle-version` requires the predefined pipeline's bundle, so it is refused
-for systems without a `target` or `image` and with `enabled = false`. Other
-systems set `version` and `products` in the manifest of their own bundle rules.
+Use `--bundle-version` with `bake system` or `bake bundle` when the system has
+a `target` or `image` and the predefined bundle is enabled. If your system uses
+its own bundle rules, set `version` and `products` in the bundle manifest.
 
 ## Targets
 

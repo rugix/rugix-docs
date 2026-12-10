@@ -223,7 +223,7 @@ value = "true"
 ### Preventing System Downgrades
 
 :::tip
-To prevent downgrades, use [rollback protection](../rollback-protection) instead. It covers full, incremental, and app updates, has its own override that compatibility workarounds do not disable, and records app floors on the device. Use components for capabilities that a version number cannot express.
+Use [rollback protection](../rollback-protection) to set minimum versions for full system, incremental, and app updates. Use component requirements to check capabilities that a version number cannot express.
 :::
 
 For full system updates, a local component can require a minimum OS version. For example, declare the OS version in each bundle's `components/os.toml` and install the same file in the system image at `/usr/lib/rugix/components/os.toml`:
@@ -332,7 +332,7 @@ rugix-ctrl apps rollback --skip-compatibility-check APP
 rugix-ctrl apps remove --skip-compatibility-check APP
 ```
 
-Use this only as an explicit operational override. Bundle verification still applies unless separately disabled with `--insecure-skip-bundle-verification`, and [rollback protection](../rollback-protection) still applies unless separately overridden with `--insecure-allow-downgrade`.
+Use this only as an explicit operational override. Bundle verification and [rollback protection](../rollback-protection) still apply. The `--insecure-allow-downgrade` option skips the minimum version check independently.
 
 ## Practical Guidance
 

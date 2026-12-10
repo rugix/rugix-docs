@@ -66,11 +66,9 @@ The socket protocol remains an internal implementation detail.
 
 An unprivileged caller cannot select its own trust policy by default. The daemon
 rejects explicit bundle hashes, explicit root certificates, verification
-bypasses, compatibility-check bypasses, and `--insecure-allow-downgrade`. Configured signature roots, policies, and the
-[rollback protection](../../updates/rollback-protection) policy from
-`/etc/rugix/ctrl.toml` remain available because the daemon loads them itself.
-It loads the file for every request, so a replaced file applies to the next
-request without a restart.
+bypasses and compatibility-check bypasses.
+Configured signature roots and policies from `/etc/rugix/ctrl.toml` remain
+available because the daemon loads them itself.
 
 Development systems can opt into those overrides:
 
@@ -80,6 +78,10 @@ dangerously-insecure = true
 
 This setting only changes daemon admission. A privileged Rugix Ctrl invocation
 continues to support the existing command-line overrides directly.
+
+The daemon also requires `dangerously-insecure` for `--insecure-allow-downgrade`.
+It reads the [rollback protection settings](../../updates/rollback-protection)
+from `/etc/rugix/ctrl.toml` on each request.
 
 ## Resource Limits
 

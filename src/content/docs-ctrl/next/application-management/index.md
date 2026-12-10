@@ -93,7 +93,7 @@ This deactivates the current generation and re-activates the generation that was
 
 If activation of a new generation fails, rollback to the previous generation is attempted automatically.
 
-Activations and rollbacks are subject to [rollback protection](../updates/rollback-protection#activations-and-rollbacks): Rugix Ctrl refuses to activate a generation below the app's minimum version or floor, or for another product.
+When switching generations, Rugix Ctrl checks the generation's version and products against the device's [rollback protection settings](../updates/rollback-protection#activations-and-rollbacks).
 
 ## Starting and Stopping
 
@@ -147,7 +147,7 @@ rugix-ctrl apps info APP
 
 `apps list` reports the **status** of each app, and `apps info` also reports its **lifecycle** state. The two are worth keeping apart. The status is the live state of the workload, observed from the orchestrator every time you ask: whether containers are running, healthy, or gone. The lifecycle state is what Rugix persisted about the app itself: which generation and configuration revision are deployed, and whether a transition needs recovery. An app can be lifecycle-active while its status reports `failed`, which is exactly the case where a workload crashed without Rugix having changed anything.
 
-`apps info` also reports the app's minimum version under [rollback protection](../updates/rollback-protection) and, for each generation, its version, floor, and products, and why Rugix Ctrl would refuse to activate it.
+`apps info` also reports the configured minimum version, the version and products of each generation, and any reason the current [rollback protection settings](../updates/rollback-protection) would refuse activation.
 
 ## Reading Logs
 
@@ -167,7 +167,7 @@ Over time, old generations accumulate on disk. To clean them up:
 rugix-ctrl apps gc [app] [--keep N]
 ```
 
-By default, this keeps the currently active generation and the one active most recently before it (for rollback). The `--keep` flag controls how many previously active generations to retain, choosing the most recently active ones. Generations whose metadata cannot be read are kept. Generations that were never activated are removed, for example after a failed installation or activation. Staged generations are the exception: a complete generation installed with `--no-activate` is kept until it or a newer generation is activated. Generations that [rollback protection](../updates/rollback-protection#garbage-collection) refuses are removed as well, except for the active one. Afterwards, Rugix Ctrl deletes stored content that no remaining generation uses.
+By default, this keeps the currently active generation and the one active most recently before it (for rollback). The `--keep` flag controls how many previously active generations to retain, choosing the most recently active ones. Generations whose metadata cannot be read are kept. Generations that were never activated are removed, for example after a failed installation or activation. Staged generations are the exception: a complete generation installed with `--no-activate` is kept until it or a newer generation is activated. Generations that [rollback protection](../updates/rollback-protection#garbage-collection) refuses are removed as well, unless the app's state references them. Afterwards, Rugix Ctrl deletes stored content that no remaining generation uses.
 
 ## Removing an App
 
