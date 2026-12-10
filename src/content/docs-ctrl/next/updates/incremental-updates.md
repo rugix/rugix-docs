@@ -3,9 +3,7 @@ title: Incremental Updates
 order: 30
 ---
 
-A [system update](../system-updates/) hands the whole device over to Rugix Ctrl: it installs a new operating system, drives the bootloader, and manages the atomic switch and rollback. An **incremental update** does the opposite. Rugix Ctrl installs the payloads of the bundle wherever they are configured to go and stays out of the boot process entirely. The bootloader is not touched, and no reboot or commit is implied.
-
-This makes incremental updates the flexible, lower-level path. You decide what an incremental update contains and what installing it means: write a single file, update one partition, or run a custom handler over a payload. Rugix Ctrl delivers and verifies the payloads; everything around that is up to you.
+A full [system update](../system-updates/) installs a new operating system and prepares it to boot. An **incremental update** applies individual payloads, such as a file, a partition image, or input to a custom handler. Rugix Ctrl verifies and delivers each payload. The bundle determines what changes on the device.
 
 ## When to Use Incremental Updates
 
@@ -25,8 +23,13 @@ An incremental update is an ordinary [update bundle](../update-bundles) whose ma
 rugix-ctrl update install BUNDLE_OR_URL
 ```
 
-Because no boot group is required, you do not have to specify one. Bundle verification, [delta updates](../delta-updates), and streaming installation work exactly as they do for system updates.
+For an update that writes in place, you can omit `--boot-group`. Bundle verification, [delta updates](../delta-updates), and streaming installation work exactly as they do for system updates.
 
-Rugix Ctrl does not reboot after an incremental update unless you pass `--reboot yes`, which reboots without changing the boot selection. `--reboot set` and `--reboot deferred` switch boot groups, so Rugix Ctrl rejects them for incremental updates before it installs anything.
+Rugix Ctrl leaves the device running after an incremental update by default.
+Use `--reboot no` to select this behavior explicitly. The other reboot modes
+require an inactive target boot group. On an A/B system, Rugix Ctrl uses the
+spare group by default. On a system with more than two boot groups, specify
+the target with `--boot-group`. The [reboot modes](../system-updates/#controlling-reboots)
+control when Rugix Ctrl switches to that group.
 
 For the manifest format, the `update-type` field, and the available payload delivery handlers, see the [Update Bundles reference](../update-bundles).

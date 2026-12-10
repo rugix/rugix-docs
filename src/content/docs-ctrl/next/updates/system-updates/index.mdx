@@ -97,7 +97,7 @@ With that model in mind, here is how you install, commit, and roll back updates 
 
 A system update is delivered as an [update bundle](../update-bundles) and installed with `rugix-ctrl update install`.[^non-a-b] See [Installing a Bundle](../update-bundles#installing-a-bundle) for the install command itself, the three ways to provide a bundle (local file, stdin, or HTTP), and how bundles are verified.
 
-[^non-a-b]: On a traditional A/B update scheme, no boot group needs to be given. On a non-A/B scheme, `rugix-ctrl update install` requires you to specify the [boot group](./system-configuration) explicitly.
+[^non-a-b]: On a traditional A/B update scheme, no boot group needs to be given. With more than two boot groups, specify the target [boot group](./system-configuration) with `--boot-group`.
 
 By default, installing an update writes it to the spare system and immediately reboots into it, carrying out [stage one](#the-two-stage-update-process) in a single command.
 
@@ -108,9 +108,9 @@ By default, Rugix Ctrl reboots the device as soon as an update is installed, swi
 - `--reboot yes` reboots into the new system immediately. This is the default.
 - `--reboot no` does nothing further: the update sits on the spare system while the device keeps running the old one.
 - `--reboot set` tells the bootloader to boot into the new system on the next restart, without rebooting now (might not survive a hard power cycle).
-- `--reboot deferred` has Rugix Ctrl itself record the pending switch and carry it out on the next boot. It is only available for A/B setups and requires [state management](../../state-management/).
+- `--reboot deferred` has Rugix Ctrl itself record the pending switch and carry it out on the next boot. This requires [state management](../../state-management/).
 
-[Incremental updates](../incremental-updates) never switch boot groups and only accept `--reboot yes` and `--reboot no`.
+[Incremental updates](../incremental-updates) default to `--reboot no`.
 
 For example, to install an update in the background, without rebooting:
 
