@@ -26,7 +26,7 @@ The store holds three kinds of entries:
 - **Objects** describe one stored file each: how it was split into chunks and the hashes and sizes of its chunks, in the block index format. An object is named after the hash of this description.
 - **Refs** name stored files. A ref is a small file containing the name of an object. Each component of Rugix Ctrl that uses the store names its files in its own namespace, a path prefix below `refs/`.
 
-Rugix Ctrl splits a file with the chunker and hash algorithm of the payload's [block encoding](../../updates/update-bundles#block-encoding). It uses `casync-64` and `sha512-256` for payloads without a block encoding and for files reconstructed from a static delta. Files share chunks only if they were split the same way, so keep the block encoding of a payload stable across releases.
+Rugix Ctrl splits a file with the chunker and hash algorithm of the payload's [block encoding](../../updates/update-bundles#block-encoding). It uses `casync-64` and `sha512-256` for files reconstructed from a static delta. Files share chunks only if they were split the same way, so keep the block encoding of a payload stable across releases.
 
 ## Installing Files
 

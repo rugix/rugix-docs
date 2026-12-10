@@ -100,7 +100,7 @@ rugix-bundler bundle BUNDLE_DIR OUTPUT.rugixb
 If the bundle directory contains a top-level `components/` directory, Rugix Bundler embeds those `.toml` or `.json` component declarations into the bundle header. Rugix Ctrl uses them for [compatibility checks](../compatibility) before installing system or app updates.
 
 :::info
-Without a `block-encoding`, Rugix Ctrl isn't able to verify individual blocks of an update and will thus refuse installation. **Always add a `block-encoding` to every payload.**
+Every payload needs a [`block-encoding`](#block-encoding). Rugix Ctrl verifies every block of a payload before it uses it, which requires a block index, so Rugix Bundler refuses to build a payload without one and Rugix Ctrl refuses bundles that contain such payloads.
 :::
 
 ## Inspecting a Bundle
@@ -279,7 +279,7 @@ The `execute` mechanism is the most flexible delivery type. As with [custom slot
 
 ### Block Encoding
 
-A block encoding adds a _block index_ for that payload to the bundle.
+Every payload requires a block encoding, which adds a _block index_ for that payload to the bundle.
 To build the index, the payload file is first divided into blocks; the `casync-64` chunker in the examples splits it the same way [Casync](https://github.com/systemd/casync) does.
 The block index is then the sequence of hashes of those blocks:
 
