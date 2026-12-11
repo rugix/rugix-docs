@@ -93,6 +93,8 @@ This deactivates the current generation and re-activates the generation that was
 
 If activation of a new generation fails, rollback to the previous generation is attempted automatically.
 
+When switching generations, Rugix Ctrl checks the generation's version and products against the device's [rollback protection settings](../updates/rollback-protection#activations-and-rollbacks).
+
 ## Starting and Stopping
 
 An active app's workload can be stopped and started without changing the active generation:
@@ -144,6 +146,8 @@ rugix-ctrl apps info APP
 ```
 
 `apps list` reports the **status** of each app, and `apps info` also reports its **lifecycle** state. The two are worth keeping apart. The status is the live state of the workload, observed from the orchestrator every time you ask: whether containers are running, healthy, or gone. The lifecycle state is what Rugix persisted about the app itself: which generation and configuration revision are deployed, and whether a transition needs recovery. An app can be lifecycle-active while its status reports `failed`, which is exactly the case where a workload crashed without Rugix having changed anything.
+
+`apps info` also reports the configured minimum version, the version and products of each generation, and any reason the current [rollback protection settings](../updates/rollback-protection) would refuse activation.
 
 ## Reading Logs
 

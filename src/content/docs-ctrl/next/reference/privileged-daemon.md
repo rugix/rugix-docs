@@ -79,6 +79,10 @@ dangerously-insecure = true
 This setting only changes daemon admission. A privileged Rugix Ctrl invocation
 continues to support the existing command-line overrides directly.
 
+The daemon also requires `dangerously-insecure` for `--insecure-allow-downgrade`.
+It reads the [rollback protection settings](../../updates/rollback-protection)
+from `/etc/rugix/ctrl.toml` on each request.
+
 ## Resource Limits
 
 The daemon runs operations with its own privileges and memory, so it limits what

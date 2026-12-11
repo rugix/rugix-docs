@@ -5,7 +5,7 @@ order: 10
 
 import { SidexViewer } from "@silitics/astro-sidex-viewer"
 import "@silitics/astro-sidex-viewer/styles.css"
-import rugixBundleIr from "../../../../schemas/rugix-bundle-ir.json"
+import rugixBundleIr from "../../../../schemas/rugix-bundle-next-ir.json"
 import FileTree from "../../../../components/FileTree.astro"
 
 Updates are delivered to devices in the form of _update bundles_.
@@ -96,6 +96,8 @@ Rugix Bundler then packs the directory into a single bundle file:
 ```shell
 rugix-bundler bundle BUNDLE_DIR OUTPUT.rugixb
 ```
+
+To protect devices against downgrades, also declare the bundle's `version` and `products` in the manifest. See [Rollback Protection](../rollback-protection).
 
 If the bundle directory contains a top-level `components/` directory, Rugix Bundler embeds those `.toml` or `.json` component declarations into the bundle header. Rugix Ctrl uses them for [compatibility checks](../compatibility) before installing system or app updates.
 
@@ -239,6 +241,8 @@ Use the bundle hash when you control the distribution channel end to end, such a
 :::danger
 You can skip bundle verification with `--insecure-skip-bundle-verification`. **Never use this option for updates in production.**
 :::
+
+If the device configures [rollback protection](../rollback-protection), Rugix Ctrl refuses bundles below the minimum version or for another product. The `--insecure-allow-downgrade` option skips the minimum version check. The product check still applies.
 
 If a bundle declares components, Rugix Ctrl checks the candidate component set before installation. This can be bypassed with `--skip-compatibility-check` as an explicit operational override. See [Compatibility Checks](../compatibility) for the component format and check behavior.
 

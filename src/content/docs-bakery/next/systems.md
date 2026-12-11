@@ -209,6 +209,27 @@ instead of changing the configuration:
 The flag overrides `compression` and applies only to systems with a `target` or
 `image`. Other systems configure compression in their own bundle rules.
 
+### Bundle Versions and Products
+
+For [rollback protection](/docs/ctrl/next/updates/rollback-protection), declare
+the products of a system's bundle in its configuration and pass the version of
+each build on the command line:
+
+```toml
+[systems.device.bundle]
+products = ["acme-gateway"]
+```
+
+```shell
+./run-bakery bake system device --bundle-version 5.2.0
+```
+
+The predefined pipeline records both in the bundle's header. Signing the bundle
+authenticates them.
+Use `--bundle-version` with `bake system` or `bake bundle` when the system has
+a `target` or `image` and the predefined bundle is enabled. If your system uses
+its own bundle rules, set `version` and `products` in the bundle manifest.
+
 ## Targets
 
 When declaring a system within the project configuration, you can specify a _target_ that is appropriate for the respective device.

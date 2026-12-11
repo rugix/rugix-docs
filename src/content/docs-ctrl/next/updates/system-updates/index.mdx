@@ -5,7 +5,7 @@ order: 20
 
 import { SidexViewer } from "@silitics/astro-sidex-viewer";
 import "@silitics/astro-sidex-viewer/styles.css";
-import rugixCtrlIr from "../../../../../schemas/rugix-ctrl-ir.json";
+import rugixCtrlIr from "../../../../../schemas/rugix-ctrl-next-ir.json";
 
 A _system update_ replaces a device's entire operating system in one step: the whole root filesystem, and optionally the boot partition along with it. Installing such updates safely, over the air (OTA) and with nobody in front of the device, is Rugix Ctrl's core job.
 
@@ -168,7 +168,7 @@ To see the current state of the system, including which system is active and whi
 rugix-ctrl system info
 ```
 
-The command prints JSON. The following schema shows fields supported since Rugix Ctrl 1.2:
+The command prints JSON. The following schema describes the output:
 
 <SidexViewer ir={rugixCtrlIr} type="output.SystemInfoOutput" initialDepth={1} />
 

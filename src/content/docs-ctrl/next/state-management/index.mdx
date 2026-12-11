@@ -5,7 +5,7 @@ order: 1
 
 import { SidexViewer } from "@silitics/astro-sidex-viewer";
 import "@silitics/astro-sidex-viewer/styles.css";
-import rugixCtrlIr from "../../../../schemas/rugix-ctrl-ir.json";
+import rugixCtrlIr from "../../../../schemas/rugix-ctrl-next-ir.json";
 
 Rugix Ctrl ships an optional state management layer that solves two problems for long-lived embedded systems: keeping a known set of state across updates and reboots, and preventing everything else from quietly drifting from a known-good baseline. It runs the root filesystem as a writable overlay on top of a read-only system partition, and lets you declare exactly which files and directories should persist on a separate data partition. Writes that you did not declare are discarded on reboot, so the system always boots back to the same baseline.
 
