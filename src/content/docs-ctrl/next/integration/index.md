@@ -10,3 +10,5 @@ Rugix Ctrl is designed to slot into an existing embedded stack rather than repla
 **[Fleet Management](./fleet-management/)** covers pairing Rugix Ctrl with a fleet-management backend such as Nexigon, thin-edge.io, Memfault, or Mender.
 
 **[Migrating](./migrating/)** covers moving to Rugix Ctrl from RAUC or Mender without reflashing devices already in the field.
+
+**[Securing Your Product](./security)** covers the signing keys, configuration, and platform measures that a production device needs for Rugix Ctrl's protections to hold.
