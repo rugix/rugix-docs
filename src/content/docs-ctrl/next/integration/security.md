@@ -76,6 +76,8 @@ Rugix Ctrl's configuration decides what a device trusts, so it must not be writa
 
 Files in persistent paths survive reboots, so a compromised service can change the files it can write there. Services that read them should treat them as written by that service.
 
+CRLs can live in a persistent directory, readable and writable by root only, so that a service can update them between updates. Rugix Ctrl authenticates them with issuer certificates from the system image, as [Updating CRLs Between Updates](../../updates/signed-updates#updating-crls-between-updates) describes.
+
 Store pre-shared keys for [encrypted updates](../../updates/encrypted-updates#configuring-devices) on the data partition instead, readable by root only, as that page explains. Rugix Ctrl warns if others can access a key file, but it does not refuse to use it.
 
 ## Keep the Clock Correct

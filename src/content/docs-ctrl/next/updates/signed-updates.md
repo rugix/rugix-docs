@@ -351,3 +351,51 @@ To distrust a root, remove it from the configuration with an update.
 
 Rugix Ctrl supports CRLs since version 1.6.0.
 Earlier versions ignore `revocation` and accept revoked certificates, also when a device falls back to an image with such a version.
+
+### Updating CRLs Between Updates
+
+With CRLs in the system image, a revocation reaches a device only with the next update.
+If a service on the device can obtain newer CRLs, for example the agent of your fleet management, it can install them in between.
+Rugix Ctrl reads the CRL files for every operation and authenticates each CRL with its issuer certificate, which stays in the system image.
+A CRL that the service writes therefore cannot weaken the check: a forged or damaged file makes Rugix Ctrl accept no signature.
+
+Configure each CRL twice, once in the system image, where updates replace it, and once in a persistent directory, where the service replaces it:
+
+```toml title="/etc/rugix/ctrl.toml"
+[[signatures.revocation]]
+crl = "/etc/rugix/crls/root.crl"
+issuer = "/etc/rugix/root.crt"
+
+[[signatures.revocation]]
+crl = "/var/lib/rugix-crls/root.crl"
+issuer = "/etc/rugix/root.crt"
+```
+
+A certificate is revoked if either CRL lists it, so the CRL of an update applies even while the persistent copy is older.
+
+The persistent copy must always exist, as Rugix Ctrl accepts no signature while a configured CRL is missing.
+With [state management](../../state-management/), declare the directory as persistent and include it with the CRLs of the release in the system image:
+
+```toml title="/etc/rugix/state/crls.toml"
+[[persist]]
+directory = "/var/lib/rugix-crls"
+```
+
+Rugix Ctrl copies the directory from the system image whenever its persistent state does not exist yet, for example on the first boot and after a factory reset.
+Without state management, make sure in another way that the file exists before Rugix Ctrl verifies a bundle.
+
+Rugix Ctrl accepts any CRL that its issuer signed, also an older one with fewer revocations.
+The service must therefore replace a CRL only with a newer one, keep the directory writable by root only, and replace the file atomically, so that Rugix Ctrl never reads a partially written CRL.
+For example, with OpenSSL:
+
+```shell
+openssl crl -in new.crl -CAfile /etc/rugix/root.crt -noout
+openssl crl -in new.crl -noout -crlnumber
+openssl crl -in /var/lib/rugix-crls/root.crl -noout -crlnumber
+cp new.crl /var/lib/rugix-crls/.root.crl.tmp
+mv /var/lib/rugix-crls/.root.crl.tmp /var/lib/rugix-crls/root.crl
+```
+
+The first command verifies the CRL's signature and fails if its issuer certificate did not sign it.
+The next two print the CRL numbers, which increase with every CRL that a CA issues; install the new CRL only if its number is higher.
+The last two commands write the CRL next to the old one and then rename it, which replaces the file atomically.
