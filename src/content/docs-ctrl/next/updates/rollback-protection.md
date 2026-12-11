@@ -25,7 +25,9 @@ rugix-bundler bundle --version 2.3.0 --product acme-gateway BUNDLE_DIR OUTPUT.ru
 rugix-bundler apps pack docker-compose --app web --version 1.4.0 --product acme-gateway compose.yaml web.rugixb
 ```
 
-Repeat `--product` to list multiple products. If you build with Rugix Bakery's predefined pipeline, set the bundle's products in the [system configuration](/docs/bakery/next/systems#bundle-versions-and-products) and pass `--bundle-version` for each build.
+Repeat `--product` to list multiple products.
+
+If you build with Rugix Bakery's predefined pipeline or a core verified image rule, set the bundle's products in the [system configuration](/docs/bakery/next/systems#bundle-versions-and-products) and pass `--system-version` for each build. This flag sets both the system release version and the bundle version.
 
 Use `rugix-bundler inspect` or `rugix-ctrl bundle inspect` to see the fields. For [encrypted bundles](../encrypted-updates), use `rugix-ctrl bundle inspect` on a device with signature settings that accept the bundle and a key that can decrypt it.
 

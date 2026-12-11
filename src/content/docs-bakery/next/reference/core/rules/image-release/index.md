@@ -16,12 +16,29 @@ payloads.
 
 <dt>
 
+`context`
+
+</dt>
+<dd>
+
+Kind: file
+
+Default: `{"path":"rules/bundle-rugix/empty-context.json"}`
+
+Bakery build context containing optional bundle version and products.
+
+</dd>
+
+<dt>
+
 `layout`
 
 </dt>
 <dd>
 
 Kind: file
+
+**Required**
 
 GPT ImageLayout in JSON or TOML.
 
@@ -36,6 +53,8 @@ GPT ImageLayout in JSON or TOML.
 
 Kind: directory
 
+**Required**
+
 Partition images named by their one-based partition numbers.
 
 </dd>
@@ -48,6 +67,8 @@ Partition images named by their one-based partition numbers.
 <dd>
 
 Kind: file
+
+**Required**
 
 Rugix bundle manifest mapping payload files to target slots.
 
@@ -62,6 +83,8 @@ Rugix bundle manifest mapping payload files to target slots.
 
 Kind: directory
 
+**Required**
+
 Bundle payload files at the paths referenced by the manifest.
 
 </dd>
@@ -74,6 +97,8 @@ Bundle payload files at the paths referenced by the manifest.
 <dd>
 
 Kind: file
+
+**Required**
 
 Single PEM-encoded X.509 end-entity signer certificate issued directly by the
 trusted root. No intermediates. The default signer requires RSA.

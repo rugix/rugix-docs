@@ -16,6 +16,21 @@ root filesystem.
 
 <dt>
 
+`context`
+
+</dt>
+<dd>
+
+Kind: file
+
+Default: `{"path":"rules/bundle-rugix/empty-context.json"}`
+
+Bakery build context containing optional bundle version and products.
+
+</dd>
+
+<dt>
+
 `kernel`
 
 </dt>
@@ -669,6 +684,13 @@ sbvarsign --attr "$attributes" --key keys/KEK.key --cert keys/KEK.crt \
 The owner GUID records who added each entry. To keep further certificates in db,
 such as the vendor certificate of an option ROM, concatenate their lists with
 `keys/boot.esl` before signing.
+
+## Bundle Versions and Products
+
+When using this rule in a system, run
+`./run-bakery bake system <system> --system-version 1`. Bakery records the
+version in the signed bundle for rollback protection. If your devices enforce a
+product, list that product under `[systems.<name>.bundle]` using `products`.
 
 ## Example
 

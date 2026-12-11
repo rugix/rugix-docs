@@ -16,12 +16,29 @@ an existing root filesystem.
 
 <dt>
 
+`context`
+
+</dt>
+<dd>
+
+Kind: file
+
+Default: `{"path":"rules/bundle-rugix/empty-context.json"}`
+
+Bakery build context containing optional bundle version and products.
+
+</dd>
+
+<dt>
+
 `kernel`
 
 </dt>
 <dd>
 
 Kind: file
+
+**Required**
 
 Target Linux kernel image.
 
@@ -36,6 +53,8 @@ Target Linux kernel image.
 
 Kind: file
 
+**Required**
+
 Initrd implementing the core verified-root boot contract.
 
 </dd>
@@ -49,6 +68,8 @@ Initrd implementing the core verified-root boot contract.
 
 Kind: directory
 
+**Required**
+
 Prepared root filesystem implementing the core verified-root boot contract.
 
 </dd>
@@ -61,6 +82,8 @@ Prepared root filesystem implementing the core verified-root boot contract.
 <dd>
 
 Kind: directory
+
+**Required**
 
 Raspberry Pi firmware tree containing start4.elf, fixup4.dat, DTBs, and
 overlays.
@@ -76,6 +99,8 @@ overlays.
 
 Kind: directory
 
+**Required**
+
 Layer configuration partition contents.
 
 </dd>
@@ -89,6 +114,8 @@ Layer configuration partition contents.
 
 Kind: file
 
+**Required**
+
 PEM-encoded RSA-2048 public key matching the Raspberry Pi boot signing key.
 
 </dd>
@@ -101,6 +128,8 @@ PEM-encoded RSA-2048 public key matching the Raspberry Pi boot signing key.
 <dd>
 
 Kind: file
+
+**Required**
 
 Single PEM-encoded X.509 end-entity signer certificate issued directly by the
 trusted root. No intermediates. The default signer requires RSA.
@@ -588,6 +617,13 @@ enable_uart=1
 dtoverlay=my-board
 """
 ```
+
+## Bundle Versions and Products
+
+When using this rule in a system, run
+`./run-bakery bake system <system> --system-version 1`. Bakery records the
+version in the signed bundle for rollback protection. If your devices enforce a
+product, list that product under `[systems.<name>.bundle]` using `products`.
 
 ## Example
 

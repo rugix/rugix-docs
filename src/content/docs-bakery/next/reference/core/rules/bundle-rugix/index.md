@@ -14,12 +14,29 @@ Create an indexed Rugix update bundle from a manifest and payloads.
 
 <dt>
 
+`context`
+
+</dt>
+<dd>
+
+Kind: file
+
+Default: `{"path":"rules/bundle-rugix/empty-context.json"}`
+
+Bakery build context containing optional bundle version and products.
+
+</dd>
+
+<dt>
+
 `manifest`
 
 </dt>
 <dd>
 
 Kind: file
+
+**Required**
 
 Rugix bundle manifest in TOML format.
 
@@ -33,6 +50,8 @@ Rugix bundle manifest in TOML format.
 <dd>
 
 Kind: directory
+
+**Required**
 
 Payload directory with paths referenced by the manifest.
 

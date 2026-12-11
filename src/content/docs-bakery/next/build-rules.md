@@ -601,7 +601,10 @@ invocation in one graph. The invocation receives these artifacts:
 
 The context uses the fields `system`, `architecture`, `source-date-epoch`,
 `release-id`, and `release-version`. The root filesystem contains matching
-metadata at `/etc/rugix/system-build-info.json`.
+metadata at `/etc/rugix/system-build-info.json`. The context also includes
+`system-version` when you pass `--system-version` and `bundle-products` when
+you set `products` under `[systems.<name>.bundle]`. Bundle rules can read
+these fields to populate the bundle header for rollback protection.
 
 System outputs map published file names to artifact sources. Names must be flat
 and cannot be `.`, `..`, or `build-context.json`. The latter is always published.

@@ -155,7 +155,8 @@ When `target` or `image` is set, the predefined pipeline runs as the reserved
 node `target`. Systems that set only `image` use the `unknown` target. The
 pipeline's outputs are published by default. Rules can use its outputs, and
 `outputs` can publish additional files. Their names must not collide with the
-pipeline's files. `options` and `bundle` require this pipeline.
+pipeline's files. `options` and the bundle's `enabled`, `compression`, and
+`chunker` settings require the predefined pipeline.
 
 ### Add an Inventory to a Verified System
 
@@ -211,9 +212,9 @@ The flag overrides `compression` and applies only to systems with a `target` or
 
 ### Bundle Versions and Products
 
-For [rollback protection](/docs/ctrl/next/updates/rollback-protection), declare
-the products of a system's bundle in its configuration and pass the version of
-each build on the command line:
+For [rollback protection](/docs/ctrl/next/updates/rollback-protection) with the
+predefined pipeline or a core verified image rule, declare the bundle's products in
+the system configuration and pass the version of each build to `bake system`:
 
 ```toml
 [systems.device.bundle]
@@ -221,14 +222,32 @@ products = ["acme-gateway"]
 ```
 
 ```shell
-./run-bakery bake system device --bundle-version 5.2.0
+./run-bakery bake system device --system-version 5.2.0
 ```
 
-The predefined pipeline records both in the bundle's header. Signing the bundle
-authenticates them.
-Use `--bundle-version` with `bake system` or `bake bundle` when the system has
-a `target` or `image` and the predefined bundle is enabled. If your system uses
-its own bundle rules, set `version` and `products` in the bundle manifest.
+The predefined pipeline and the core verified image rules record the version and
+products in the bundle header. Signing the bundle authenticates them.
+`--system-version` also sets the release version in
+`/etc/rugix/system-build-info.json`. The release ID defaults to
+`<system>@<version>` unless you pass `--release-id`.
+
+Use a number such as `42`, a dotted version such as `5.2.0` or `2026.06.25`, or a
+numeric timestamp such as `20260625071935`. The [Rugix version grammar](/docs/ctrl/next/updates/compatibility#versions)
+also allows a prerelease suffix and build metadata, as in `5.2.0-rc.1+build.7`.
+Omit any leading `v`.
+
+Bakery rejects a build that passes both `--system-version` and
+`--release-version`. Only `--system-version` supplies a version to these
+bundles. For release metadata alone, use the free-form `--release-version` or
+omit both flags to use the build timestamp. The deprecated `bake bundle`
+command also accepts `--system-version` and requires a published `system.rugixb`.
+
+If you write a custom bundle rule, pass the
+[build context](/docs/bakery/next/build-rules#assemble-a-system) to
+`core/bundle-rugix` as its `context` input, or use those fields to set
+`version` and `products` in your own bundle manifest. Bakery validates
+`--system-version` for custom systems and leaves bundle creation to their
+rules.
 
 ## Targets
 

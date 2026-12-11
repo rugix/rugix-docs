@@ -16,12 +16,29 @@ a prepared Debian root filesystem.
 
 <dt>
 
+`context`
+
+</dt>
+<dd>
+
+Kind: file
+
+Default: `{"path":"rules/bundle-rugix/empty-context.json"}`
+
+Bakery build context containing optional bundle version and products.
+
+</dd>
+
+<dt>
+
 `rootfs`
 
 </dt>
 <dd>
 
 Kind: directory
+
+**Required**
 
 Prepared root filesystem implementing the core verified-root boot contract.
 
@@ -35,6 +52,8 @@ Prepared root filesystem implementing the core verified-root boot contract.
 <dd>
 
 Kind: directory
+
+**Required**
 
 Raspberry Pi firmware tree containing start4.elf, fixup4.dat, DTBs, and
 overlays.
@@ -50,6 +69,8 @@ overlays.
 
 Kind: directory
 
+**Required**
+
 Layer configuration partition contents.
 
 </dd>
@@ -63,6 +84,8 @@ Layer configuration partition contents.
 
 Kind: file
 
+**Required**
+
 PEM-encoded RSA-2048 public key matching the Raspberry Pi boot signing key.
 
 </dd>
@@ -75,6 +98,8 @@ PEM-encoded RSA-2048 public key matching the Raspberry Pi boot signing key.
 <dd>
 
 Kind: file
+
+**Required**
 
 Single PEM-encoded X.509 end-entity signer certificate issued directly by the
 trusted root. No intermediates. The default signer requires RSA.
@@ -515,4 +540,6 @@ rules.bundle-signer.secrets.key = { path = "keys/bundle.key" }
 ```
 
 Bakery supplies the built layer's `rootfs`, `boot`, and `config` trees. Run
-`./run-bakery bake system rpi --release-version v1`.
+`./run-bakery bake system rpi --system-version 1`. Bakery records the version in
+the signed bundle for rollback protection. If your devices enforce a product,
+list that product under `[systems.rpi.bundle]` using `products`.
