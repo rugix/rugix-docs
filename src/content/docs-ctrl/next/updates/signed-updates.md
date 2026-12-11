@@ -54,7 +54,7 @@ If you do not have a certificate and private key, follow the steps below to crea
    openssl x509 -req -in signer.csr \
        -CA root.crt -CAkey root.key -CAcreateserial \
        -out signer.crt -days 365 \
-       -extfile <(printf "basicConstraints=CA:FALSE\nkeyUsage=digitalSignature")
+       -extfile <(printf "basicConstraints=CA:FALSE\nkeyUsage=digitalSignature\nextendedKeyUsage=codeSigning")
    ```
 
 The root certificate is valid for 10 years and should be deployed to the devices for verifying updates.
