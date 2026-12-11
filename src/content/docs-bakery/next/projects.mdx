@@ -66,6 +66,63 @@ and enforces signatures. These templates do not encrypt or authenticate the
 data partition; configure those protections separately.
 :::
 
+### Templates from Other Repositories
+
+Templates can also come from a Git repository, for example, a hardware vendor's
+repository with templates for its devices. To list the templates of such a
+repository, pass its URL with `--template-repo` and omit the template name. For
+example, for a repository at `https://github.com/example/rugix-templates.git`:
+
+```shell
+./run-bakery init --template-repo https://github.com/example/rugix-templates.git
+```
+
+To initialize a project from one of these templates, add its name, for example,
+`edge-device`:
+
+```shell
+./run-bakery init --template-repo https://github.com/example/rugix-templates.git edge-device
+```
+
+Rugix Bakery uses the repository's default branch. To use a specific version of
+the templates, select a tag, branch, or commit with `--template-rev`, for
+example, `--template-rev v1.0.0`. Rugix Bakery resolves the given name as a tag
+first, then as a branch, and finally as a commit. If a tag and a branch share a
+name, Rugix Bakery uses the tag.
+
+The names and descriptions that `init` lists come from a `rugix-templates.toml`
+file at the repository root. Each table in this file declares a template. The
+optional `path` points to the template's directory, relative to the directory
+containing `rugix-templates.toml`. Without `path`, the template's directory has
+the template's name. For example, this file declares `edge-device` in
+`templates/edge-device` and `gateway` in `gateway`:
+
+```toml title="rugix-templates.toml"
+[edge-device]
+description = "Debian for the Edge controller."
+path = "templates/edge-device"
+
+[gateway]
+description = "Debian for the gateway."
+```
+
+When you initialize a project, Rugix Bakery copies the contents of the
+template's directory into the project directory. If `rugix-templates.toml` lives
+in a subdirectory of the repository, pass that subdirectory with
+`--template-dir`, relative to the repository root.
+
+To try templates before publishing them, use `--template-dir` without
+`--template-repo`. Rugix Bakery then reads `rugix-templates.toml` from the given
+local directory. Because `run-bakery` runs Rugix Bakery in a container that only
+has access to the project directory, mount the directory into the container
+through `DOCKER_FLAGS`. For example, if your templates are in
+`~/rugix-templates`, run this in the new project directory:
+
+```shell
+DOCKER_FLAGS="-v $HOME/rugix-templates:/templates" \
+    ./run-bakery init --template-dir /templates edge-device
+```
+
 ## Project Configuration
 
 Each project is configured in a `rugix-bakery.toml` configuration file.
