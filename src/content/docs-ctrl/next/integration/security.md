@@ -11,7 +11,7 @@ The [Rugix security model](https://github.com/rugix/rugix/blob/main/SECURITY-MOD
 
 Configure the root certificates or signature policies that devices trust in `/etc/rugix/ctrl.toml`, as described in [Signed Updates](../../updates/signed-updates#configuring-signature-verification-on-devices). Without them, signatures authenticate nothing, and Rugix Ctrl installs only bundles that root explicitly authorizes with one of the options below.
 
-Rugix Ctrl offers options that replace or skip its checks for development and recovery: `--insecure-skip-bundle-verification`, `--root-cert`, `--skip-compatibility-check`, `--insecure-allow-downgrade`, and `dangerously-insecure = true` in the [privileged daemon's](../../reference/privileged-daemon) configuration. Do not use them on production devices, and make sure that no script of your product passes them.
+Rugix Ctrl offers options that replace or skip its checks for development and recovery, for example `--insecure-skip-bundle-verification`, `--root-cert`, `--insecure-allow-downgrade`, and `dangerously-insecure = true` in the [privileged daemon's](../../reference/privileged-daemon) configuration. Do not use them on production devices, and make sure that no script of your product passes them.
 
 `--bundle-hash` replaces the signature check with a comparison against a hash that you supply. The hash is then the only thing that decides what the device installs, so it must come from a source that an attacker cannot influence, such as a backend that authenticates itself to the device independently of the bundle's delivery. A hash fetched from the same server as the bundle protects nothing, even over HTTPS.
 
@@ -70,11 +70,9 @@ An old bundle keeps its valid signature after you fix a vulnerability in a newer
 
 Installing a newer version does not raise the minimum by itself. When a release fixes a vulnerability, ship a `ctrl.toml` with `minimum-system` set to that release, or raise the minimum of the affected app. An app that is already running below a raised minimum keeps running until you update it.
 
-The [compatibility checks](../../updates/compatibility) additionally refuse updates that do not fit the device's installed components. They can only check the components that a bundle declares. If your product relies on them, set `require-bundle-components = true` under `[compatibility]`, so that devices refuse bundles without component declarations.
-
 ## Keep Configuration in the System Image
 
-Rugix Ctrl's configuration decides what a device trusts, so it must not be writable by anything but root. Ship `/etc/rugix/ctrl.toml`, `/etc/rugix/daemon.toml`, `/etc/rugix/system.toml`, the [state configuration](../../state-management/), the hooks in `/etc/rugix/hooks`, and the component declarations as part of the system image. Do not declare their paths as persistent state. Keep the overlay in its default `discard` mode in production, and do not set the `force-persist-overlay` flag, so that changes outside persistent paths disappear on every boot.
+Rugix Ctrl's configuration decides what a device trusts, so it must not be writable by anything but root. Ship `/etc/rugix/ctrl.toml`, `/etc/rugix/daemon.toml`, `/etc/rugix/system.toml`, the [state configuration](../../state-management/) and the hooks in `/etc/rugix/hooks` as part of the system image. Do not declare their paths as persistent state. Keep the overlay in its default `discard` mode in production, and do not set the `force-persist-overlay` flag, so that changes outside persistent paths disappear on every boot.
 
 Files in persistent paths survive reboots, so a compromised service can change the files it can write there. Services that read them should treat them as written by that service.
 
