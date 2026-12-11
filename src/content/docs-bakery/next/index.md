@@ -3,6 +3,10 @@
 
 # Rugix Bakery
 
+:::tip
+**New to Rugix Bakery?** [Build Your First Image](/docs/getting-started/rugix-bakery) takes you from an empty directory to a system that boots in a VM and installs its first update.
+:::
+
 _Rugix Bakery_ is a flexible, user-friendly build system for bespoke Linux distributions.
 It enables you to build customized variants of binary distributions, such as [Debian](https://debian.org/) and [Alpine Linux](https://alpinelinux.org/), or to build distributions entirely from source, leveraging industry standards like the [Yocto Project](https://www.yoctoproject.org/).
 While inherently flexible and not tied to any specific distribution, Rugix Bakery ships with ready-to-use integrations for Debian, Alpine Linux, Raspberry Pi OS, and the Yocto Project's Poky reference distribution.[^rugix-yocto]

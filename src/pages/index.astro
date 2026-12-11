@@ -24,13 +24,13 @@ const workflow = `# Start a project from a template
 ./run-bakery init quickstart-guide
 
 # Build an image and boot it in a VM
-./run-bakery run customized-efi-arm64
+./run-bakery run customized-efi-amd64
 
 # Build an update bundle
-./run-bakery bake bundle customized-efi-arm64
+./run-bakery bake system customized-efi-amd64
 
 # On the device, install the update
-rugix-ctrl update install system.rugixb`;
+rugix-ctrl update install --bundle-hash <hash> system.rugixb`;
 
 const partners = [
   {
@@ -231,7 +231,7 @@ const stories: {
         </p>
         <div class="mt-8 flex flex-wrap items-center gap-3">
           <a href="/docs/getting-started" class="btn-primary btn-lg">
-            Get started in 30 minutes
+            Get started
             <FaIcon icon={faArrowRight} class="text-sm" />
           </a>
           <a href="/docs/ctrl" class="btn-secondary btn-lg">Explore the docs</a>
@@ -460,8 +460,8 @@ const stories: {
       <div>
         <h2 class="title-section max-w-2xl">Start using Rugix today</h2>
         <p class="text-content-muted mt-4">
-          Try the full Rugix workflow in under 30 minutes: build, boot, and
-          update.
+          Deploy your first app on an existing Linux machine, or build a system
+          image and install your first over-the-air update.
         </p>
       </div>
       <div class="flex flex-wrap items-center gap-3">
