@@ -5,7 +5,7 @@ order: 40
 
 Rugix Ctrl authenticates every update before it installs it, but some of its protections depend on how your product is built and configured. Which root certificates a device trusts, which versions it refuses, and whether its data is encrypted are decisions that only you can make. This guide walks through the decisions that a production device needs.
 
-The [Rugix security model](https://github.com/rugix/rugix/blob/main/SECURITY-MODEL.md) describes what Rugix protects, against whom, and under which assumptions. It lists requirements for integrators, R1 to R14, which the sections below explain. Use the model for your product's risk assessment and this guide to meet its requirements.
+The [Rugix security model](https://github.com/rugix/rugix/blob/main/SECURITY-MODEL.md) describes what Rugix protects, against whom, and under which assumptions. It lists what integrators must do, which the sections below explain. Use the model for your product's risk assessment and this guide to meet its requirements.
 
 ## Require Signed Updates
 
