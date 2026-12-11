@@ -27,7 +27,7 @@ Start with who may authorize a release:
 
 Then decide how signer certificates are issued and keys are kept:
 
-- **Issue short-lived signer certificates,** preferably with the code-signing extended key usage, as shown in [Creating a Self-Signed CA](../../updates/signed-updates#creating-a-self-signed-ca).
+- **Limit the validity of signer certificates,** as described below, and issue them preferably with the code-signing extended key usage, as shown in [Creating a Self-Signed CA](../../updates/signed-updates#creating-a-self-signed-ca).
 - **Keep signing keys in an HSM or a protected CI environment.** [External signing](../../updates/signed-updates#external-signing) and [HSM signing with Rugix Bakery](/docs/bakery/next/advanced/hsm-signing) keep the private key out of build machines.
 
 Rugix Ctrl does not check certificate revocation. Expiry, root rotation, and multi-signature policies take its place, so plan them before your devices ship.
@@ -36,7 +36,7 @@ Rugix Ctrl does not check certificate revocation. Expiry, root rotation, and mul
 
 Devices check the validity of a signer certificate when they install a bundle, not when it was signed. Once a certificate expires, its signature no longer counts, and the bundle installs only if its remaining valid signatures together satisfy a policy. Choose a validity that covers how long a bundle stays in distribution, for example on USB drives for service technicians. Alternatively, sign bundles again before their certificates expire: adding a signature does not change the bundle hash.
 
-A short validity limits how long a stolen signer key is useful. Renew signer certificates well before they expire, so that a delayed renewal never blocks a release.
+The validity is a tradeoff. A shorter validity limits how long a stolen signer key is useful, because devices do not check revocation, but it also means signing bundles again more often. Signing again can run automatically, for example in the CI pipeline that publishes bundles. Renew signer certificates well before they expire, so that a delayed renewal never blocks a release.
 
 ### Rotating Roots
 
