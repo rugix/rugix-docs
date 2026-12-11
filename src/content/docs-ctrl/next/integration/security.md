@@ -94,7 +94,7 @@ Add only trusted users and services to the group, and enable optional operations
 
 ## Protect App Services
 
-Apps declare the services they offer, such as web interfaces, as [exports](../../application-management/exports). Rugix Ctrl does not make these services reachable itself; exports are metadata for other tools, such as remote access or fleet management tools, which do. Assume that such tools will expose every declared service. Bind the services to `127.0.0.1`, so that they are reachable only through these tools, and use only tools that authenticate their users.
+Apps declare the services they offer, such as web interfaces, as [exports](../../application-management/exports). Rugix Ctrl does not make these services reachable itself; exports are metadata for other tools, such as remote access or fleet management tools, which can. You are responsible for these tools: make sure that they expose services only to authenticated users. Bind the services to `127.0.0.1`, so that they are reachable only through such tools.
 
 ## Protect Against Physical Access
 
