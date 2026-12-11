@@ -3,6 +3,10 @@ title: Application Management
 order: 1
 ---
 
+:::tip
+**New to Rugix Apps?** [Deploy Your First App](/docs/getting-started/rugix-apps) installs Rugix Ctrl on an existing Linux machine and takes you through installing, updating, and rolling back an app.
+:::
+
 Rugix Apps is a mechanism for deploying and managing application workloads on embedded devices.
 While Rugix Ctrl's core OTA update mechanism typically operates at the _system_ level, replacing entire root filesystem partitions, Rugix Apps operates at the _application_ level, allowing individual applications to be installed, updated, rolled back, and removed independently of system updates.
 

@@ -218,11 +218,13 @@ export const getRugixDocsConfig = memoizeDocsConfig(
         nav: buildNav(all, {
           prefix: `${v.slug}/`,
           /*
-           * "Essentials" covers the mixed root-level pages (Getting
-           * Started, Production Checklist, About Rugix,
-           * Upgrading from v0.8) without stuttering with any of them.
+           * "Essentials" covers the mixed root-level pages (Production
+           * Checklist, About Rugix, Upgrading from v0.8) without
+           * stuttering with any of them. Getting Started is its own
+           * group with one guide per starting point and comes first.
            */
           rootGroupTitle: "Essentials",
+          groupOrder: ["getting-started", "", "experiments"],
         }),
       })),
     }
