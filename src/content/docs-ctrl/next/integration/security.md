@@ -30,13 +30,13 @@ Then decide how signer certificates are issued and keys are kept:
 - **Limit the validity of signer certificates,** as described below, and issue them preferably with the code-signing extended key usage, as shown in [Creating a Self-Signed CA](../../updates/signed-updates#creating-a-self-signed-ca).
 - **Keep signing keys in an HSM or a protected CI environment.** [External signing](../../updates/signed-updates#external-signing) and [HSM signing with Rugix Bakery](/docs/bakery/next/advanced/hsm-signing) keep the private key out of build machines.
 
-Rugix Ctrl does not check certificate revocation. Expiry, root rotation, and multi-signature policies take its place, so plan them before your devices ship.
+Rugix Ctrl checks revocation only against [certificate revocation lists](../../updates/signed-updates#revoking-certificates) (CRLs) in its configuration, which reach devices with an update. Expiry, revocation, root rotation, and multi-signature policies together limit what a stolen key can do, so plan them before your devices ship.
 
 ### Choosing Signer Certificate Validity
 
 Devices check the validity of a signer certificate when they install a bundle, not when it was signed. Once a certificate expires, its signature no longer counts, and the bundle installs only if its remaining valid signatures together satisfy a policy. Choose a validity that covers how long a bundle stays in distribution, for example on USB drives for service technicians. Alternatively, sign bundles again before their certificates expire: adding a signature does not change the bundle hash.
 
-The validity is a tradeoff. A shorter validity limits how long a stolen signer key is useful, because devices do not check revocation, but it also means signing bundles again more often. Signing again can run automatically, for example in the CI pipeline that publishes bundles. Renew signer certificates well before they expire, so that a delayed renewal never blocks a release.
+The validity is a tradeoff. A shorter validity limits how long a stolen signer key is useful on devices that have not received a CRL revoking its certificate, for example because they are offline, but it also means signing bundles again more often. Signing again can run automatically, for example in the CI pipeline that publishes bundles. Renew signer certificates well before they expire, so that a delayed renewal never blocks a release.
 
 ### Rotating Roots
 
@@ -53,7 +53,7 @@ Until a later full update overwrites it, the spare slot still holds the previous
 
 A compromised key raises two separate questions: how to stop devices from accepting it, and what to do with devices that may already have installed a malicious bundle.
 
-To stop devices from accepting the key, remove the root that it chains to with an update that satisfies the signature policy already on the devices, and raise `minimum-system` in the same update. Compromised signer certificates under other roots remain valid until they expire.
+To stop devices from accepting a stolen signer key, [revoke its certificates](../../updates/signed-updates#revoking-certificates) and ship the CRL in an update that satisfies the signature policy already on the devices without the stolen key. Raise `minimum-system` in the same update, so that earlier updates without the CRL cannot be installed again. Devices accept the stolen key until they have installed this update. Revocation also applies only when a bundle is installed: app generations installed from bundles that the stolen key signed stay installed and can still be activated, so remove them. A CRL cannot revoke a root, and the thief of a root's key can issue new certificates. If a root's key is stolen, remove the root with such an update instead.
 
 This only works if a trusted update path survives the compromise. Provision a recovery route in advance that stays usable after the losses you plan for:
 
@@ -75,6 +75,8 @@ Installing a newer version does not raise the minimum by itself. When a release 
 Rugix Ctrl's configuration decides what a device trusts, so it must not be writable by anything but root. Ship `/etc/rugix/ctrl.toml`, `/etc/rugix/daemon.toml`, `/etc/rugix/system.toml`, the [state configuration](../../state-management/) and the hooks in `/etc/rugix/hooks` as part of the system image. Do not declare their paths as persistent state. Keep the overlay in its default `discard` mode in production, and do not set the `force-persist-overlay` flag, so that changes outside persistent paths disappear on every boot.
 
 Files in persistent paths survive reboots, so a compromised service can change the files it can write there. Services that read them should treat them as written by that service.
+
+CRLs can live in a persistent directory, readable and writable by root only, so that a service can update them between updates. Rugix Ctrl authenticates them with issuer certificates from the system image, as [Updating CRLs Between Updates](../../updates/signed-updates#updating-crls-between-updates) describes.
 
 Store pre-shared keys for [encrypted updates](../../updates/encrypted-updates#configuring-devices) on the data partition instead, readable by root only, as that page explains. Rugix Ctrl warns if others can access a key file, but it does not refuse to use it.
 
