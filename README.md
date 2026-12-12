@@ -113,6 +113,8 @@ The licenses do not cover these images:
   `public/favicon.svg`.
 - The third-party logos in `public/img/logos/` and
   `public/img/third-party-logos/`, which are trademarks of their owners.
+- The Font Awesome icon `public/img/icons/layer-group.svg`, which is licensed
+  under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - The photos in `public/img/` and `public/img/authors/`, which belong to their
   owners.
 
