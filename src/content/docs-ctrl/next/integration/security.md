@@ -42,7 +42,7 @@ The validity is a tradeoff. A shorter validity limits how long a stolen signer k
 
 To replace a root certificate without reprovisioning devices:
 
-1. Ship a full system update that trusts both the old and the new root. Sign it so that it satisfies the policy that devices have now, which means under the old root.
+1. Ship a full system update that trusts both the old and the new root. If you have enabled revocation checking, include CRLs for every issuing CA in both chains. Sign it so that it satisfies the policy that devices have now, which means under the old root.
 2. Wait until devices have booted and committed this update. Only then do they accept bundles signed under the new root.
 3. Sign later bundles under the new root.
 4. Once all devices have the update, ship an update that removes the old root. In the same update, raise `minimum-system` to its version, so that the earlier update, which still trusts the old root, cannot be installed again.
@@ -76,7 +76,7 @@ Rugix Ctrl's configuration decides what a device trusts, so it must not be writa
 
 Files in persistent paths survive reboots, so a compromised service can change the files it can write there. Services that read them should treat them as written by that service.
 
-CRLs can live in a persistent directory, readable and writable by root only, so that a service can update them between updates. Rugix Ctrl authenticates them with issuer certificates from the system image, as [Updating CRLs Between Updates](../../updates/signed-updates#updating-crls-between-updates) describes.
+CRLs can live in a persistent directory, readable and writable by root only, so that a service can update them between updates. Rugix Ctrl authenticates them with the issuer keys in each certificate chain, as [Updating CRLs Between Updates](../../updates/signed-updates#updating-crls-between-updates) describes.
 
 Store pre-shared keys for [encrypted updates](../../updates/encrypted-updates#configuring-devices) on the data partition instead, readable by root only, as that page explains. Rugix Ctrl warns if others can access a key file, but it does not refuse to use it.
 
