@@ -140,14 +140,14 @@ To check a bundle against all signature settings of a device, including [signatu
 rugix-bundler signatures verify --config ctrl.toml BUNDLE
 ```
 
-The configuration refers to root certificates by path, and relative paths are resolved against the working directory.
-To run the check on another machine, use a copy of the configuration whose paths point to local copies of the root certificates.
+The configuration refers to root certificates and [CRLs](#revoking-certificates) by path, and relative paths are resolved against the working directory.
+To run the check on another machine, use a copy of the configuration whose paths point to local copies of these files.
 
 ### Signer Certificate Policy
 
 Use a dedicated CA for update signing. Rugix Ctrl accepts a signer certificate only when it chains to a configured root, is valid at the device's current time, and permits digital signatures if it declares key usage. A signer certificate must not be a CA. If it declares extended key usage, that usage must include code signing. A certificate without extended key usage is also accepted, so a general-purpose CA can authorize more signers than intended.
 
-Rugix Ctrl does not check certificate revocation through CRLs or OCSP. Maintain the device clock and trusted roots as part of the signing-key lifecycle.
+Rugix Ctrl does not fetch revocation information, for example through OCSP. It checks revocation only against the certificate revocation lists in its configuration, as described in [Revoking Certificates](#revoking-certificates).
 
 ### Signature Algorithms
 
@@ -261,3 +261,148 @@ While Rugix Ctrl refuses its configuration, its operations fail, including those
 
 Rugix Ctrl supports signature policies since version 1.6.0.
 Earlier versions fail to load a configuration with `policies` but without `roots`, and they ignore unknown signature settings.
+
+### Revoking Certificates
+
+A signer certificate can become untrustworthy before it expires, for example because its private key was stolen.
+To keep devices from accepting its signatures, revoke the certificate with a _certificate revocation list_ (CRL): a list of revoked serial numbers that the issuing CA signs, as defined in [RFC 5280](https://www.rfc-editor.org/rfc/rfc5280#section-5).
+Rugix Ctrl does not fetch CRLs, as devices may be offline for long periods.
+Instead, the CRLs are part of the device's configuration and reach devices with an update.
+To enable revocation checking, set `crls` to the paths of the CRLs for every CA in the chains you want to accept.
+For example, if the root CA issues signer certificates directly, you need one CRL:
+
+```toml title="/etc/rugix/ctrl.toml"
+[signatures]
+roots = ["/etc/rugix/root.crt"]
+crls = ["/etc/rugix/root.crl"]
+```
+
+If the root CA issues an intermediate certificate and that intermediate CA issues signer certificates, you need both CRLs.
+The root's CRL covers the intermediate certificate, and the intermediate's CRL covers the signer:
+
+```toml title="/etc/rugix/ctrl.toml"
+[signatures]
+roots = ["/etc/rugix/root.crt"]
+crls = ["/etc/rugix/root.crl", "/etc/rugix/issuing-ca.crl"]
+```
+
+Rugix Ctrl takes each issuer's certificate from the chain it verifies.
+A CRL must name that issuer and be signed by the same key that issued the certificate being checked.
+If the issuer certificate specifies key usage, it must permit both `keyCertSign` and `cRLSign`.
+Rugix Ctrl does not support separate CRL signing keys.
+
+A signature counts if at least one chain to a trusted root has full coverage and no matching CRL revokes a certificate in that chain.
+This applies to `roots`, each signer in `policies`, and a replacement root supplied with `--root-cert`.
+Before you start using a new CA, ship its CRL to devices, even if the list of revoked certificates is empty.
+To disable checking, omit `crls`. Rugix Ctrl rejects `crls = []`.
+
+For example, to create an empty CRL for the root from [Creating a Self-Signed CA](#creating-a-self-signed-ca), initialize the OpenSSL database and CRL number once:
+
+```shell
+cat > ca.cnf <<EOF
+[ca]
+default_ca = update_ca
+
+[update_ca]
+database = index.txt
+crlnumber = crlnumber
+certificate = root.crt
+private_key = root.key
+default_md = sha256
+default_crl_days = 365
+EOF
+touch index.txt
+echo 01 > crlnumber
+openssl ca -config ca.cnf -gencrl -out root.crl
+```
+
+Keep `index.txt` and `crlnumber` with the root key.
+The database records which certificates the CA has revoked, and the number increases each time you issue a CRL.
+To revoke `signer.crt` after a key compromise, add it to the database and issue an updated CRL:
+
+```shell
+openssl ca -config ca.cnf -revoke signer.crt -crl_reason keyCompromise
+openssl ca -config ca.cnf -gencrl -out root.crl
+```
+
+Rugix Ctrl reads CRLs in PEM encoding, as above, and in DER encoding.
+They must be version 2 CRLs, which `openssl ca` creates when its configuration sets `crlnumber` or `crl_extensions`.
+Use complete CRLs without an issuing distribution point. Rugix Ctrl rejects indirect, partitioned, and delta CRLs.
+
+To check a bundle against a CRL before you ship it, pass each CRL with `--crl`:
+
+```shell
+rugix-bundler signatures verify --crl root.crl BUNDLE root.crt
+```
+
+Revocation takes effect on a device once it has installed an update with the new CRL.
+Sign this update with a key whose certificate is not revoked, so that devices accept it, and raise `minimum-system` in the same update, so that earlier updates without the CRL cannot be installed again.
+[Recovering from a Key Compromise](../../integration/security#recovering-from-a-key-compromise) explains how to prepare for this.
+
+Devices check revocation when they install a bundle, regardless of when it was signed.
+From then on, they refuse every bundle that only the revoked certificate signed, including bundles that are already in distribution, for example on USB drives for service technicians.
+Add a signature with a valid certificate to such bundles, which does not change their bundle hash.
+
+Rugix Ctrl applies a CRL regardless of its next update time.
+A device that stays offline therefore keeps accepting updates after its CRLs are outdated, and an outdated CRL still revokes the certificates it lists.
+If a configured CRL cannot be read or parsed, Rugix Ctrl accepts no signature.
+A CRL with an invalid signature cannot provide coverage for its issuer.
+Installations with `--bundle-hash` still work.
+
+As a CRL applies only to the certificates of the key that signed it, the CRL of one CA does not apply to the certificates of another CA with the same name, for example the old and the new root of a [root rotation](../../integration/security#rotating-roots).
+
+A CRL revokes a certificate, not its key.
+If a key has several certificates, for example from an old and a new root, revoke each of them.
+Roots cannot be revoked, because no issuer vouches for them.
+To distrust a root, remove it from the configuration with an update.
+
+Rugix Ctrl supports CRLs since version 1.6.0.
+Earlier versions ignore `signatures.crls` and accept revoked certificates, also when a device falls back to an image with such a version.
+
+### Updating CRLs Between Updates
+
+With CRLs in the system image, a revocation reaches a device only with the next update.
+If a service on the device can obtain newer CRLs, for example the agent of your fleet management, it can install them in between.
+Rugix Ctrl reads the CRL files for every operation and checks their signatures against the issuers in each certificate chain.
+
+To keep the revocations shipped with the system image in effect, configure a second CRL for the same CA in a persistent directory.
+For example, for a root CA that issues signer certificates directly:
+
+```toml title="/etc/rugix/ctrl.toml"
+[signatures]
+roots = ["/etc/rugix/root.crt"]
+crls = ["/etc/rugix/crls/root.crl", "/var/lib/rugix-crls/root.crl"]
+```
+
+A certificate is revoked if either CRL lists it, so the CRL of an update applies even while the persistent copy is older.
+
+The persistent copy must always exist, as Rugix Ctrl accepts no signature while a configured CRL is missing.
+With [state management](../../state-management/), declare the directory as persistent and include it with the CRLs of the release in the system image:
+
+```toml title="/etc/rugix/state/crls.toml"
+[[persist]]
+directory = "/var/lib/rugix-crls"
+```
+
+Rugix Ctrl copies the directory from the system image whenever its persistent state does not exist yet, for example on the first boot and after a factory reset.
+Without state management, make sure in another way that the file exists before Rugix Ctrl verifies a bundle.
+
+Rugix Ctrl accepts older signed CRLs, which may omit recent revocations.
+A persistent CRL with an invalid signature or a different issuer can also leave only the image copy in effect.
+An unreadable or malformed file blocks all signature verification.
+
+Before replacing the persistent copy, verify the signature against the expected CA and compare the two CRL numbers:
+
+```shell
+openssl crl -in new.crl -CAfile /etc/rugix/root.crt -noout
+openssl crl -in new.crl -noout -crlnumber
+openssl crl -in /var/lib/rugix-crls/root.crl -noout -crlnumber
+```
+
+Stop unless OpenSSL reports `verify OK` and the new CRL number is higher than the installed one.
+Keep the directory writable by root only and replace the file atomically so that Rugix Ctrl never reads a partial file:
+
+```shell
+cp new.crl /var/lib/rugix-crls/.root.crl.tmp &&
+    mv /var/lib/rugix-crls/.root.crl.tmp /var/lib/rugix-crls/root.crl
+```
