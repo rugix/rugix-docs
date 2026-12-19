@@ -13,7 +13,7 @@ When you build with Bakery for a generic or specific target, you get all of the 
 - An automatic [system configuration](../../../updates/system-updates/system-configuration): no `system.toml` to author by hand.
 - Update bundle generation with sensible defaults, including block indices for [delta updates](../../../updates/delta-updates).
 
-For the full story (recipes, layers, target configuration, and the build CLI), head to the **[Rugix Bakery documentation](/docs/bakery/)**.
+To try it, follow [Build Your First Image](/docs/getting-started/rugix-bakery), which builds an image, boots it in a VM, and installs a first update. For the full story (recipes, layers, target configuration, and the build CLI), head to the **[Rugix Bakery documentation](/docs/bakery/)**.
 
 ## When Not to Use Bakery
 

@@ -4,7 +4,7 @@ order: 1
 ---
 
 :::tip
-**New to Rugix or to embedded Linux?** Check out the [Getting Started guide](/docs/getting-started). It walks you through building a Debian image with Rugix Bakery, flashing it to a Raspberry Pi or VM, and installing an OTA update end-to-end in under 30 minutes.
+**New to Rugix?** [Getting Started](/docs/getting-started) takes you to a first installed update from one of three starting points: an app on an existing Linux machine, an image built with Rugix Bakery, or a Yocto build.
 :::
 
 _Rugix Ctrl_ is a tool for **robust and secure over-the-air (OTA) updates** on embedded Linux devices, with **optional application and state management**.
@@ -47,4 +47,4 @@ Choosing an update solution is a long-term commitment: embedded devices stay in 
 
 ## Where to Start
 
-Start with the [OTA Updates](/docs/ctrl/next/updates/) section, the heart of Rugix Ctrl. Its [Update Bundles](/docs/ctrl/next/updates/update-bundles) page introduces the format that every part of Rugix Ctrl relies on, so it makes a good first read. From there, explore [Application Management](/docs/ctrl/next/application-management/) and [State Management](/docs/ctrl/next/state-management/), or jump straight to the [Getting Started guide](/docs/getting-started) to learn by doing.
+Start with the [OTA Updates](/docs/ctrl/next/updates/) section, the heart of Rugix Ctrl. Its [Update Bundles](/docs/ctrl/next/updates/update-bundles) page introduces the format that every part of Rugix Ctrl relies on, so it makes a good first read. From there, explore [Application Management](/docs/ctrl/next/application-management/) and [State Management](/docs/ctrl/next/state-management/), or follow [Getting Started](/docs/getting-started) to learn by doing.

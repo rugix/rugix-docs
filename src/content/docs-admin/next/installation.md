@@ -30,7 +30,7 @@ are available starting with Rugix Admin 0.6.0.
 
 You need a [Rugix Bakery project](/docs/bakery/projects) whose system uses
 systemd. If you are starting a new project, follow the
-[Rugix Bakery getting-started guide](/docs/bakery) first.
+[Build Your First Image](/docs/getting-started/rugix-bakery) guide first.
 
 ### Add Rugix Admin to a System Image
 

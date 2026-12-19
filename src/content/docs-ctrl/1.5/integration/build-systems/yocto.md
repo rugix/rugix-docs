@@ -5,6 +5,10 @@ order: 20
 
 The open-source [`meta-rugix`](https://github.com/rugix/meta-rugix) layers integrate Rugix Ctrl into a [Yocto](https://www.yoctoproject.org/)-based distribution.
 
+:::tip
+**New to Rugix with Yocto?** [Build a Yocto Image](/docs/getting-started/yocto) builds the `meta-rugix` reference image, boots it in QEMU, and installs a first update.
+:::
+
 ## Supported Yocto Versions
 
 `meta-rugix` officially supports Yocto LTS releases until their Yocto Project EOL. Non-LTS Yocto releases are not supported. Yocto LTS releases past EOL are not further maintained and won't receive any bug fixes. Each maintained Yocto LTS line has a matching `meta-rugix` branch.
