@@ -81,8 +81,20 @@ event has a monotonically increasing SSE event ID. A reconnecting client can
 send `Last-Event-ID`; the service then replays newer events from the most recent 512 events per job.
 
 Starting with the upcoming release, generate a UUID for each new job ID. URL
-installation requests accept up to 64 KiB of JSON. Multipart installations
-stream the bundle to Rugix Ctrl and have no fixed bundle size limit.
+installation requests accept up to 64 KiB of JSON. Bundle URLs must start with
+`http://` or `https://` in lowercase.
+
+Starting with the upcoming release, upload installations send the bundle as the
+raw request body with `Content-Type: application/octet-stream`. Rugix Admin
+rejects multipart forms with `415 invalid-content-type`. It streams the bundle
+to Rugix Ctrl, so bundles have no fixed size limit. For example, the following
+command installs an app bundle. Rugix Ctrl must accept the bundle's signature.
+
+```sh
+curl --fail-with-body -H 'X-Rugix-Admin: 1' \
+  -H 'Content-Type: application/octet-stream' --data-binary @app.rugixb \
+  "http://127.0.0.1:7492/api/apps/install/$(uuidgen)"
+```
 
 Rugix Admin allows up to four queued or running jobs. If all slots are in use,
 the API returns `409 too-many-jobs`. Rugix Admin keeps up to 50 jobs in memory
