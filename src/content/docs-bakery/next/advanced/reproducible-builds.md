@@ -142,6 +142,7 @@ In particular, it requires that a distribution provides immutable snapshots of t
 
 Among the distributions supported by Rugix, only Debian [officially provides immutable snapshots](https://snapshot.debian.org/) of their repositories.
 Furthermore, Debian also participates in the Reproducible Builds project's [continuous reproducibility testing of their packages](https://tests.reproducible-builds.org/debian/reproducible.html).
+To use a snapshot, [set the `snapshot` parameter in a root layer](/docs/bakery/next/layers#root-layers). It pins the suite together with its updates and security updates.
 We aim to eventually support building fully reproducible Debian images based on the official snapshots.
 
 For other distributions and base layers built with third-party tools (e.g., Yocto Project and Buildroot), we aim to make images reproducible under the assumption that the external inputs (repositories, base layer, …) do not change.

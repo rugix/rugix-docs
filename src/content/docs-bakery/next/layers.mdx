@@ -56,7 +56,7 @@ suite = "bookworm"
 snapshot = "20240501T024440Z"
 ```
 
-By setting the `snapshot` parameter of the `core/debian-bootstrap` recipe (more on parameters [later](/docs/bakery/next/recipes)), the resulting layer will be based on a particular [Debian snapshot](https://snapshot.debian.org/), thereby leading to a semi-reproducible[^1] build.
+By setting the `snapshot` parameter of the `core/debian-bootstrap` recipe (more on parameters [later](/docs/bakery/next/recipes)), the resulting layer will be based on a particular [Debian snapshot](https://snapshot.debian.org/), thereby leading to a semi-reproducible[^1] build. The layer uses the packages, updates, and security updates that Debian had published for the suite at that time. To pick up later security updates, move the timestamp forward.
 
 ## Importing Layers
 
