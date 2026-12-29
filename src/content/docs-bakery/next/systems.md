@@ -274,6 +274,7 @@ Currently, Rugix Bakery supports the following targets:
   Note that for Raspberry Pi 4 a recent firmware is required.
 - `rpi-uboot`: Raspberry Pi-specific target that uses [U-Boot](https://docs.u-boot.org/en/latest/).
   This is the right target for older Raspberry Pi models.
+  The first build compiles U-Boot and needs network access to download the compilers and the source.
 
 Note that specific and generic targets result in images with a bootloader, however, to actually boot the operating system additional configurations may be required.
 To this end, the following recipes can be used:
@@ -283,6 +284,17 @@ To this end, the following recipes can be used:
 - `core/rpi-debian-setup`: For Debian with `rpi-tryboot`.
 - `core/rpi-alpine-setup`: For Alpine with `rpi-tryboot`.
 - `core/rpi-raspios-setup`: For Raspberry Pi OS with `rpi-tryboot` or `rpi-uboot`.
+
+For `generic-grub-efi`, images contain the GRUB of Rugix Bakery by default.
+To use the GRUB of your system instead, install the package `grub-efi-amd64-bin` or `grub-efi-arm64-bin` in its layer and set the option `grub-source`:
+
+```toml title="rugix-bakery.toml"
+[systems.device.options]
+grub-source = "rootfs"
+```
+
+The packages of your distribution then determine the version of GRUB in new images.
+Updates do not replace GRUB on existing devices.
 
 ## Image Layouts
 

@@ -20,6 +20,8 @@ Install Rugix boot-flow files into boot and configuration trees.
 
 Kind: directory
 
+**Required**
+
 Boot filesystem source tree.
 
 </dd>
@@ -33,7 +35,25 @@ Boot filesystem source tree.
 
 Kind: directory
 
+**Required**
+
 Configuration filesystem source tree.
+
+</dd>
+
+<dt>
+
+`bootloader`
+
+</dt>
+<dd>
+
+Kind: directory
+
+Default: `{"tree":{}}`
+
+Bootloader files for the configuration tree. Required for generic-grub-efi and
+rpi-uboot.
 
 </dd>
 
@@ -53,19 +73,6 @@ Configuration filesystem source tree.
 Default: `"unknown"`
 
 Rugix boot target: rpi-tryboot, rpi-uboot, generic-grub-efi, bsp, or unknown.
-
-</dd>
-
-<dt>
-
-`architecture`
-
-</dt>
-<dd>
-
-Default: `"amd64"`
-
-Target architecture.
 
 </dd>
 
@@ -149,17 +156,26 @@ files into the configuration tree, and adds the bootstrap marker.
 For example:
 
 ```toml
+[execution.rules.grub]
+uses = "core/grub-efi"
+parameters.architecture = "amd64"
+
+[execution.rules.boot]
 uses = "core/initialize-boot"
 inputs.boot = { path = "prepared-boot" }
 inputs.config = { path = "prepared-config" }
+inputs.bootloader.tree."EFI/BOOT/BOOTX64.efi" = { rule = { node = "grub", output = "image" } }
 parameters.target = "generic-grub-efi"
-parameters.architecture = "amd64"
 ```
 
 The supported boot flows are GRUB EFI, Raspberry Pi tryboot, and Raspberry Pi
 U-Boot. The `bsp` and `unknown` targets retain the supplied trees without
-installing a predefined boot flow. Bootloader binaries and firmware come from
-the Rugix Bakery runtime, which contributes to the rule's cache identity.
+installing a predefined boot flow.
+
+`generic-grub-efi` and `rpi-uboot` need the files of their bootloader in the
+`bootloader` input. Use `core/grub-efi` and `core/rpi-u-boot` to create them.
+Other targets ignore the input. Raspberry Pi firmware comes from the Rugix
+Bakery runtime, which contributes to the rule's cache identity.
 
 Use these output trees when resolving dynamic partition capacities. Once the
 partition table exists, `core/prepare-boot` patches the root partition

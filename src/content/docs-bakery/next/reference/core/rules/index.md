@@ -25,6 +25,18 @@ Select an unsigned systemd EFI stub from Rugix Bakery or a root filesystem.
 
 <dt>
 
+[`core/grub-efi`](./grub-efi/)
+
+</dt>
+<dd>
+
+Select a GRUB executable for Rugix's boot flow from Rugix Bakery or a root
+filesystem.
+
+</dd>
+
+<dt>
+
 [`core/initrd-debian`](./initrd-debian/)
 
 </dt>
@@ -42,6 +54,17 @@ Generate an initrd with the supplied root filesystem's mkinitramfs.
 <dd>
 
 Select one installed Debian kernel and its exact version.
+
+</dd>
+
+<dt>
+
+[`core/rpi-u-boot`](./rpi-u-boot/)
+
+</dt>
+<dd>
+
+Build U-Boot and its first-stage boot script for Raspberry Pi.
 
 </dd>
 
