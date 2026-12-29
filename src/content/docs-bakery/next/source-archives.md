@@ -4,11 +4,12 @@ order: 100
 
 # Source Archives
 
-Many packages in a Debian system use licenses, such as the GPL, that require you to provide their source code to everyone who receives your images.
-The source must match the shipped binaries, but the Debian and Raspberry Pi repositories only list the source of the newest version of a package.
-Rugix Bakery can therefore archive the exact sources of a system when you build a release.
+When you ship a product with Debian or Raspberry Pi OS, licenses such as the GPL can require you to provide the source code that corresponds to the binaries on your devices.
+Finding that source later is difficult because package repositories only list the source of current versions, and vendors may delete older files.
+Rugix Bakery can therefore collect the sources of a system in an archive when you build a release.
 
-To create a source archive, add a `sources` table to a system based on Debian or Raspberry Pi OS:
+Suppose that your project has a system named `device` with a layer based on Debian.
+To create a source archive for it, add a `sources` table:
 
 ```toml title="rugix-bakery.toml"
 [systems.device]
@@ -19,57 +20,69 @@ target = "generic-grub-efi"
 [systems.device.sources]
 ```
 
-`./run-bakery bake system device` then also publishes `sources.tar`.
-The archive of a typical system is larger than 1 GB, so you may want to enable it only for a system that you use for releases.
-To create just the archive, select it as an [artifact](/docs/bakery/next/systems):
+`./run-bakery bake system device` then publishes `sources.tar` next to the image and the update bundle in `build/device`.
+Generate the archive in the same build as the release, so it matches the packages in the image, and store both together.
 
-```shell
-./run-bakery bake system device --artifact sources.tar --output build/device-sources
-```
+Source archives can exceed 1 GB.
+For development builds, you can skip the archive by [selecting other artifacts](/docs/bakery/next/systems), for example, with `--artifact system.img`.
 
-Store the archive together with the images and update bundles of the release.
-Your obligations may last for years, and repositories outside of Debian may delete old sources in the meantime.
+## Resolve Missing Sources
 
-## Exempt Sources
+The build fails if Rugix Bakery cannot find the source of an installed package.
+The error lists each missing source with its version and the packages that need it.
+This happens, for example, if you install your own application from a Debian package, or for proprietary packages such as `rpi-connect-lite` in Raspberry Pi OS.
 
-The build fails and lists all missing sources if Rugix Bakery cannot find the source of an installed package.
-This applies, for example, to your own application if you install it from a Debian package, and to proprietary packages such as `rpi-connect-lite` in Raspberry Pi OS.
-Check whether you need to provide the source of each listed package.
-If not, exempt it with a reason:
+If you need to provide the source, add an APT repository to your layer that contains the source package in this version.
+Otherwise, exempt the source with a reason:
 
 ```toml title="rugix-bakery.toml"
-[systems.device.sources.exemptions]
+[systems.device.sources.exemptions.debian]
 product-app = "Proprietary software of Example Inc."
 ```
 
-The keys are names of source packages, which may differ from the names of the packages installed in the system.
+Use the name of the source package from the error, which may differ from the name of the installed package.
+An exemption applies to all versions of the source.
 The archive does not contain exempt sources, but its manifest lists them with your reasons.
+
+Rugix Bakery identifies sources by name and version.
+If you modify a package from Debian, give it a version of its own.
+Otherwise, the archive contains Debian's source without your changes.
 
 ## What the Archive Contains
 
-An archive contains the original source packages from the distribution and a `manifest.json` file.
-For each installed package, the manifest lists the exact versions of its sources.
-A package can have multiple sources because it may include code from others.
-For example, the source package of a signed Debian kernel only contains the signatures, so the archive also contains the source of the kernel itself.
-For each source, the manifest lists the files with their origins and SHA-256 digests.
+An archive contains the source packages of the distribution and a `manifest.json` file, which lists the sources of each installed package and the digest and download URL of each file.
+A package can have multiple sources because it may contain code from other packages.
+For example, the source package of a signed Debian kernel contains only the signatures and their packaging, so the archive also contains the source of the kernel itself.
 
-Some targets add a bootloader without a Debian package:
+Some [targets](/docs/bakery/next/systems#targets) add a bootloader without a Debian package:
 
-| Target             | Sources                                                                                                                                                                           |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `generic-grub-efi` | The archive contains the source of GRUB and the scripts that build it.                                                                                                            |
-| `rpi-uboot`        | The archive contains the source of U-Boot and the scripts that build it. Exempt the Raspberry Pi firmware, `raspberrypi-firmware`, whose source is not available to Rugix Bakery. |
+- For `generic-grub-efi`, the archive contains the source of GRUB and the scripts that Rugix Bakery uses to build it.
+- For `rpi-uboot`, the archive contains the same for U-Boot.
+  This target also adds firmware from Raspberry Pi, whose source Rugix Bakery cannot provide.
+  Exempt it as a component of Rugix Bakery:
 
-Rugix Bakery cannot detect other software that you install without a Debian package.
-Examples are files copied by recipes, language packages from `pip` or `npm`, and firmware from a board support package.
-Collect the sources of such software separately.
-The same applies to verified EFI images, which contain systemd-boot from Rugix Bakery by default.
-Set `boot-efi-source = "rootfs"` on [their image rule](/docs/bakery/next/reference/core/rules/image-debian-efi-verified) to use the Debian package instead, whose source the archive contains.
+  ```toml title="rugix-bakery.toml"
+  [systems.device.sources.exemptions.bakery]
+  raspberrypi-firmware = "Binary firmware under the license of Raspberry Pi."
+  ```
 
-See the [`core/debian-sources` rule](/docs/bakery/next/reference/core/rules/debian-sources) for the layout of the archive, the schema of the manifest, and the locations that Rugix Bakery searches for sources.
+Rugix Bakery cannot detect any other software without a Debian package.
+Collect the sources of such software separately, for example:
 
-## Rebuild a Release
+- Files that your recipes copy and packages that they install with other package managers, such as `pip` or `npm`.
+- Files from the core recipes `core/rpi-include-firmware` and, for architectures without a Debian package of Rugix Ctrl, `core/rugix-ctrl`.
+- Firmware and other files from a board support package.
+- The systemd-boot and EFI stub executables in verified EFI images.
+  You can [use those of the Debian package](/docs/bakery/next/reference/core/rules/image-efi-verified#take-systemd-boot-and-the-efi-stub-from-the-root-filesystem) instead, whose source the archive contains.
 
-A source archive allows you to rebuild individual packages, for example, to patch a package that Debian no longer supports.
-It does not contain the binary packages that Rugix Bakery installs.
-To rebuild an image from the same binary packages, [pin a Debian snapshot](/docs/bakery/next/layers#root-layers).
+See the [`core/debian-sources` rule](/docs/bakery/next/reference/core/rules/debian-sources) for the layout of the archive, the format of the manifest, and the locations where Rugix Bakery looks for sources.
+
+## Rebuild Packages and Images
+
+With the archived source packages, you can inspect and patch the versions that you shipped, for example, after Debian ends the support for a release.
+Building them also requires their build dependencies, which the archive does not contain.
+
+The archive also does not contain the binary packages of the system.
+To rebuild an image from the same Debian packages, [pin a Debian snapshot](/docs/bakery/next/layers#root-layers) before you build the release.
+Packages from other repositories need to be preserved separately, including those of Raspberry Pi OS.
+See [Reproducible Builds](/docs/bakery/next/advanced/reproducible-builds) for other inputs that affect an image.
