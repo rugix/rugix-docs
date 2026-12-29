@@ -84,6 +84,57 @@ By setting the `RUGIX_BAKERY_IMAGE` environment variable you can also pin Rugix 
 This adds an additional layer of protection against breaking changes and of security should the Rugix Bakery repository be compromised.
 For production setups, it is therefore recommended to always pin Rugix Bakery to a specific Docker image.
 
+### Shell Completion
+
+The launcher starts a container once to generate the completion script. After installation, pressing Tab completes commands and options offline. Each project can also cache names for the shell to suggest.
+
+If your project already has a `run-bakery` script, update it using the download command above before generating completions.
+Older launchers can mix image download messages into the script and register it for the wrong command.
+Check that `grep RUGIX_BAKERY_LAUNCHER ./run-bakery` finds the launcher setting and that `./run-bakery completions --help` succeeds with your selected image.
+You can also download the script for your shell from the [matching release](https://github.com/rugix/rugix-bakery/releases).
+Save it at the destination shown below instead of generating it. For example, rename `run-bakery.zsh` to `_run-bakery` in `~/.zfunc/`.
+
+Choose the commands for your shell. For Bash, save the script once.
+
+```bash
+mkdir -p ~/.local/share/rugix
+./run-bakery completions bash > ~/.local/share/rugix/run-bakery.bash
+```
+
+Add this line to `~/.bashrc` so each new shell loads the saved script.
+
+```bash
+source ~/.local/share/rugix/run-bakery.bash
+```
+
+For Fish, load the script at startup so it works with `./run-bakery` even when the launcher is outside `PATH`.
+
+```fish
+mkdir -p ~/.config/fish/conf.d
+./run-bakery completions fish > ~/.config/fish/conf.d/run-bakery.fish
+```
+
+For Zsh, save the script in a directory on `fpath`.
+
+```zsh
+mkdir -p ~/.zfunc
+./run-bakery completions zsh > ~/.zfunc/_run-bakery
+```
+
+In `~/.zshrc`, add `fpath=(~/.zfunc $fpath)` before calling `compinit`. If you haven't enabled completion yet, follow that line with `autoload -Uz compinit && compinit`.
+
+Open a new shell. For example, type `./run-bakery bake sy` and press Tab. Regenerate manually installed scripts when you upgrade Rugix Bakery.
+
+To enable project suggestions, run `./run-bakery pull` in a trusted project.
+It fetches repositories and caches available system, layer, recipe, rule and environment names in `.rugix/completions/`.
+If the cache is missing or unwritable, command and option completion still works.
+
+Type the command followed by a space, for example `./run-bakery bake system `, then press Tab.
+Project suggestions use `rugix-bakery.toml` and work before you add options. For layers, you can also press Tab after `bake layer --arch arm64 `.
+With `--config`, only static completions are available. The shell suggests simple names such as `custom-efi` and `core/debian-bookworm`. Type names containing spaces or non-ASCII characters in full. To keep Tab responsive, the shell reads up to 64 KiB per category.
+Commands that load the default project refresh system names. An unfiltered listing such as `./run-bakery layers list` refreshes that category.
+After clearing the cache or changing the container image, run `./run-bakery pull` to refresh all names.
+
 ### Build Privileges
 
 On Linux, Rugix Bakery supports rootless builds with Podman. Configure Podman for rootless operation and run `./run-bakery` as your normal user, without `sudo`. When Podman is installed and `DOCKER` is unset, the launcher selects it and runs without `--privileged`.

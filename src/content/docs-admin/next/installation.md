@@ -198,3 +198,36 @@ comma-separated names without ports. For example, set
 `device.local`. The installer writes the list when `/etc/rugix/admin.toml`
 is absent. For an existing file, edit
 [`allowed-hosts`](../configuration#allowed-hosts) directly.
+
+## Shell Completion
+
+You can complete options such as `--address` and `--log-level` without starting the Rugix Admin HTTP service.
+
+Run `rugix-admin completions --help` to check that your version supports completion.
+You can also download the script for your shell from the [matching release](https://github.com/rugix/rugix-admin/releases).
+Save it at the destination shown below instead of generating it. For example, rename `rugix-admin.zsh` to `_rugix-admin` in `~/.zfunc/`.
+
+Choose the commands for your shell. For Bash, enable `bash-completion` first.
+
+```bash
+mkdir -p ~/.local/share/bash-completion/completions
+rugix-admin completions bash > ~/.local/share/bash-completion/completions/rugix-admin
+```
+
+For Fish, save the script in the user completions directory.
+
+```fish
+mkdir -p ~/.config/fish/completions
+rugix-admin completions fish > ~/.config/fish/completions/rugix-admin.fish
+```
+
+For Zsh, save the script in a directory on `fpath`.
+
+```zsh
+mkdir -p ~/.zfunc
+rugix-admin completions zsh > ~/.zfunc/_rugix-admin
+```
+
+In `~/.zshrc`, add `fpath=(~/.zfunc $fpath)` before calling `compinit`. If you haven't enabled completion yet, follow that line with `autoload -Uz compinit && compinit`.
+
+Open a new shell. For example, type `rugix-admin --add` and press Tab. Regenerate manually installed scripts when you upgrade Rugix Admin.
