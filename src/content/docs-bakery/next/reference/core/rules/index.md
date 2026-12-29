@@ -148,6 +148,17 @@ Populate an existing disk layout with numbered partition images.
 
 <dt>
 
+[`core/debian-sources`](./debian-sources/)
+
+</dt>
+<dd>
+
+Archive the sources of the packages installed in a Debian root filesystem.
+
+</dd>
+
+<dt>
+
 [`core/image-gpt`](./image-gpt/)
 
 </dt>
