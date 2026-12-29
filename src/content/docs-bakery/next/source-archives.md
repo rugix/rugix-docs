@@ -67,8 +67,9 @@ Some [targets](/docs/bakery/next/systems#targets) add a bootloader without a Deb
   ```
 
 Rebuilding these bootloaders does not reproduce all of their binaries bit for bit.
-Rugix Bakery's U-Boot binary for the Raspberry Pi Zero W was apparently built from another configuration than the one in the archive.
-Do not rely on the archive for the U-Boot source of this device.
+The U-Boot binary for the Raspberry Pi Zero W was apparently built from another configuration than the one in the archive.
+Every `armhf` image for `rpi-uboot` contains this binary, even if you do not support this device.
+Do not rely on the archive for its source.
 The [rule reference](/docs/bakery/next/reference/core/rules/debian-sources#components-outside-of-dpkg) lists the differences.
 
 Rugix Bakery cannot detect any other software without a Debian package.
