@@ -10,6 +10,12 @@
         "$ref": "#/$defs/rugix_bakery.repositories.SourceConfig"
       }
     },
+    "patch": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/rugix_bakery.repositories.SourceConfig"
+      }
+    },
     "systems": {
       "type": "object",
       "additionalProperties": {
@@ -472,6 +478,37 @@
         }
       ]
     },
+    "rugix_bakery.sources.SourceExemptions": {
+      "type": "object",
+      "description": "Reasons for leaving out sources, by the names of the sources.\n\nThe manifest of the archive records the reasons.",
+      "properties": {
+        "debian": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "bakery": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [],
+      "unevaluatedProperties": false
+    },
+    "rugix_bakery.sources.SourcesConfig": {
+      "type": "object",
+      "description": "Selection of the sources in a source archive.",
+      "properties": {
+        "exemptions": {
+          "$ref": "#/$defs/rugix_bakery.sources.SourceExemptions"
+        }
+      },
+      "required": [],
+      "unevaluatedProperties": false
+    },
     "rugix_bakery.systems.Architecture": {
       "enum": [
         "amd64",
@@ -484,7 +521,7 @@
     },
     "rugix_bakery.systems.SystemBundleConfig": {
       "type": "object",
-      "description": "Bundle encoding for the predefined pipeline.",
+      "description": "Update bundle settings. Encoding and enabling apply to the predefined pipeline.",
       "properties": {
         "enabled": {
           "type": "boolean"
@@ -494,6 +531,12 @@
         },
         "chunker": {
           "$ref": "#/$defs/rugix_bakery.foreign.ChunkerAlgorithm"
+        },
+        "products": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       },
       "required": [],
@@ -534,6 +577,9 @@
         },
         "bundle": {
           "$ref": "#/$defs/rugix_bakery.systems.SystemBundleConfig"
+        },
+        "sources": {
+          "$ref": "#/$defs/rugix_bakery.sources.SourcesConfig"
         },
         "options": {
           "$ref": "#/$defs/rugix_bakery.systems.SystemOptions"
