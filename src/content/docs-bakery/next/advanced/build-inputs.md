@@ -34,13 +34,16 @@ tag, set `RUGIX_BAKERY_IMAGE` to the registry reference with the digest in the
 switching between Podman and Docker. They can select different digests for
 the same multi-architecture tag. For local development images the
 entry contains a local image ID. Transfer those images using the same container
-runtime's `save` and `load` commands. To adopt a new image, run
-`./run-bakery lock update bakery` and bake again.
+runtime's `save` and `load` commands.
 
-Keep `.rugix/inputs/blobs` in a private CI cache. It contains the exact tooling
-images built from Dockerfiles and any files that upstream servers may have
-replaced. For example, seed a fresh checkout from a trusted release archive
-with GNU tar before running a locked build.
+To adopt a new image, change or unset `RUGIX_BAKERY_IMAGE`, run
+`./run-bakery lock update bakery`, then bake again without `--locked`.
+
+Keep `.rugix/inputs/blobs` in a private CI cache. It contains downloaded files
+and the exact tooling images used by rules. For example, `core/rpi-u-boot`
+requires its saved tooling image for a locked build even if your project has
+no Dockerfile of its own. To seed a fresh checkout from a trusted release
+archive, use GNU tar before running the build.
 
 ```shell
 mkdir -p .rugix/inputs
@@ -109,7 +112,7 @@ project root as the build context. Project submodules and tracked files under
 **Keep input archives private.** They can contain proprietary binaries, project
 code, and tooling images. Check tracked files and Dockerfile contexts for
 credentials. To distribute corresponding source code, use the separate
-`sources.tar` archive.
+[`sources.tar` archive](/docs/bakery/next/source-archives/).
 
 Only reproduce archives you trust. The launcher can load an image and execute
 code from the archive. Keep secrets in untracked files or directories inside
@@ -147,14 +150,21 @@ timestamps and other sources of variation.
 
 ## Register Inputs in Rules and Recipes
 
-In a locked build, use `rugix-lock` to run a command only when a value or file
-needs to be resolved. If your recipe also supports unlocked projects, check
-whether `RUGIX_INPUTS` is set before calling the helper.
+Use `rugix-build lock` to skip a command when Bakery can reuse its result.
+Use `rugix-build record` to check a value or file another step produced each
+time your script runs. If your script also supports unlocked builds, check
+whether `RUGIX_INPUTS` is set before calling either command.
+
+With `--locked`, both commands require an existing lockfile entry. If only
+the cached file is missing, `lock` can run the producer again. Bakery accepts
+the result only if its digest matches the lockfile.
+
+### Resolve an Input Once
 
 For example, generate a project-wide product identifier once.
 
 ```sh
-id=$(rugix-lock generate product -- cat /proc/sys/kernel/random/uuid)
+id=$(rugix-build lock generate product -- cat /proc/sys/kernel/random/uuid)
 ```
 
 Use a unique name for each identity. Anyone with the lockfile can read it.
@@ -166,22 +176,65 @@ as `v1.2.3`. Recipes receive `RUGIX_ARCH` from Rugix Bakery. In a command rule,
 pass the architecture as a parameter instead.
 
 ```sh
-tag=$(rugix-lock resolve version --request v1 -- ./resolve-version v1)
-rugix-lock fetch firmware --url "https://example.org/$tag/$RUGIX_ARCH.bin" --output firmware.bin
+tag=$(rugix-build lock resolve version --request v1 -- ./resolve-version v1)
+rugix-build lock fetch firmware --url "https://example.org/$tag/$RUGIX_ARCH.bin" --output firmware.bin
 ```
 
 The rule or recipe, name, and request identify an entry. Here the version is
 shared across architectures. Each firmware URL identifies a separate file.
-Include every parameter that affects resolution in the request.
+Include every parameter that affects resolution in the request. Like shell
+command substitution, `lock resolve` removes trailing line feeds from the
+command's output.
 
-For a custom client, use `file` and write the bytes to standard output. For
+For a custom client, use `rugix-build lock file` and write the bytes to standard output. For
 example, a vendor client can read credentials from a secret binding while
 the request contains only the version and architecture.
 
 ```sh
-rugix-lock file sdk --request "$tag/$RUGIX_ARCH" --output sdk.tar -- vendor-client download "$tag" "$RUGIX_ARCH"
+rugix-build lock file sdk --request "$tag/$RUGIX_ARCH" --output sdk.tar -- vendor-client download "$tag" "$RUGIX_ARCH"
 ```
+
+Bakery retains file contents without their original permissions. Both
+`lock file` and `lock fetch` write files with mode `0644`. Set the executable
+bit explicitly if needed.
 
 Keep credentials out of requests and values. The `fetch` helper requires a
 public URL without credentials, a query, or a fragment. Install `curl` in the
 environment or chroot that runs `fetch`.
+
+### Record an Existing Input
+
+For example, suppose a project rule named `package` consumes a version and
+firmware produced by a separate build. Store both files under `vendor/` in
+Git so they are available during offline replay. Register the paths so
+Bakery reruns the rule when either file changes.
+
+```sh
+set -eu
+printf '%s\n' vendor/version.txt vendor/firmware.bin >> "$RUGIX_REBUILD_IF_CHANGED"
+version=$(cat "$RUGIX_PROJECT_DIR/vendor/version.txt")
+rugix-build record value version "$version"
+rugix-build record file firmware "$RUGIX_PROJECT_DIR/vendor/firmware.bin" --request arm64
+```
+
+The first build saves the UTF-8 value and the file's SHA-256 digest and size in
+the lockfile. Bakery retains the file bytes in its cache and includes them in
+`inputs.tar` when you use `--archive-inputs`. Keep credentials out of recorded
+values, file contents and requests. The optional `--request` distinguishes
+variants such as firmware for different architectures.
+
+If either input changes, `record` fails even if the previous bytes are cached.
+For values that change on each run, such as a random identifier, use
+`lock generate` to reuse the original value.
+
+To accept a new release in this example, clear the version and all firmware
+variants, then bake again without `--locked`.
+
+```sh
+./run-bakery lock update rule/package/version
+./run-bakery lock update rule/package/firmware
+./run-bakery bake system device
+```
+
+If obtaining the files requires network access, use `rugix-build lock file`
+instead. Replay can then reuse the archived bytes and skip the download.

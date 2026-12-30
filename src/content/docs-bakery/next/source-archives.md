@@ -88,7 +88,7 @@ See the [`core/debian-sources` rule](/docs/bakery/next/reference/core/rules/debi
 With the archived source packages, you can inspect and patch the versions that you shipped, for example, after Debian ends the support for a release.
 Building them also requires their build dependencies, which the archive does not contain.
 
-The archive also does not contain the binary packages of the system.
-To rebuild an image from the same Debian packages, [pin a Debian snapshot](/docs/bakery/next/layers#root-layers) before you build the release.
-Packages from other repositories need to be preserved separately, including those of Raspberry Pi OS.
+To retain the exact binary packages that APT downloads, [lock the build inputs and keep a separate input archive](/docs/bakery/next/advanced/build-inputs/).
+Keep that archive private because it also contains project files and tooling images.
+You can also [pin a Debian snapshot](/docs/bakery/next/layers#root-layers) to retrieve the same Debian packages from the snapshot service.
 See [Reproducible Builds](/docs/bakery/next/advanced/reproducible-builds) for other inputs that affect an image.
