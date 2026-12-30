@@ -56,8 +56,9 @@ For example, the source package of a signed Debian kernel contains only the sign
 
 Some [targets](/docs/bakery/next/systems#targets) add a bootloader without a Debian package:
 
-- For `generic-grub-efi`, the archive contains the source of GRUB and the scripts that Rugix Bakery uses to build it.
-- For `rpi-uboot`, the archive contains the same for U-Boot.
+- For `generic-grub-efi`, the archive contains the source of GRUB and the rule that creates the GRUB executable.
+  If you [use the GRUB of your system](/docs/bakery/next/systems#targets), its Debian packages determine the source.
+- For `rpi-uboot`, the archive contains the source of U-Boot and the rule that builds it.
   This target also adds firmware from Raspberry Pi, whose source Rugix Bakery cannot provide.
   Exempt it as a component of Rugix Bakery:
 
@@ -65,12 +66,6 @@ Some [targets](/docs/bakery/next/systems#targets) add a bootloader without a Deb
   [systems.device.sources.exemptions.bakery]
   raspberrypi-firmware = "Binary firmware under the license of Raspberry Pi."
   ```
-
-Rebuilding these bootloaders does not reproduce all of their binaries bit for bit.
-The U-Boot binary for the Raspberry Pi Zero W was apparently built from another configuration than the one in the archive.
-Every `armhf` image for `rpi-uboot` contains this binary, even if you do not support this device.
-Do not rely on the archive for its source.
-The [rule reference](/docs/bakery/next/reference/core/rules/debian-sources#components-outside-of-dpkg) lists the differences.
 
 Rugix Bakery cannot detect any other software without a Debian package.
 Collect the sources of such software separately, for example:
