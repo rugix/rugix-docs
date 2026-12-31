@@ -65,6 +65,19 @@ obsolete generated pages for the supplied catalog kinds and preserves authored
 pages. The site build uses the committed pages and does not require a Rugix Bakery
 installation.
 
+The schema viewers use separate JSON files. Refresh the Bakery `next` schemas
+from the same revision as the catalogs. With both repositories checked out
+side by side, run the following command from this repository.
+
+```sh
+for schema in src/schemas/bakery-next/*.schema.json; do
+  cp "../rugix-bakery/schemas/${schema##*/}" "$schema"
+done
+```
+
+When a schema shared with an older release changes, copy the new version into
+`src/schemas/bakery-next/` and update the imports in the `next` pages.
+
 See the [catalog guide](src/content/docs-bakery/next/reference/definition-catalogs.md) for
 metadata conventions and generation for other repositories.
 

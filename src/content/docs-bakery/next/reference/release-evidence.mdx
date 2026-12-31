@@ -1,0 +1,68 @@
+---
+title: Release Evidence
+description: JSON schemas for component declarations, release reports and manifests.
+order: 40
+---
+
+import { SchemaViewer } from "@silitics/astro-schema-viewer"
+import ComponentSchema from "../../../../schemas/bakery-next/rugix-bakery-component.schema.json"
+import ComponentsSchema from "../../../../schemas/bakery-next/rugix-bakery-components.schema.json"
+import LicensesSchema from "../../../../schemas/bakery-next/rugix-bakery-licenses.schema.json"
+import FilesSchema from "../../../../schemas/bakery-next/rugix-bakery-files.schema.json"
+import ComplianceSchema from "../../../../schemas/bakery-next/rugix-bakery-compliance.schema.json"
+import SourceManifestSchema from "../../../../schemas/bakery-next/rugix-bakery-source-manifest.schema.json"
+import BuildManifestSchema from "../../../../schemas/bakery-next/rugix-bakery-build-manifest.schema.json"
+
+Use these schemas to interpret the files in a system's output directory.
+See [Release Compliance](/docs/bakery/next/compliance/) for a walkthrough
+and [Configuration Schemas](/docs/bakery/next/reference/schemas/) for the
+settings that enable the reports.
+
+## Component Declaration
+
+`rugix-build component add --from component.json` reads one component.
+The same fields describe a component in a recipe or rule.
+
+<SchemaViewer schema={ComponentSchema} />
+
+## Component Inventory
+
+`components.json` combines build records with scan results. Check for conflicts
+before distributing the [SBOMs](/docs/bakery/next/sbom-generation/).
+
+<SchemaViewer schema={ComponentsSchema} />
+
+## Licenses
+
+`licenses.json` records the notices and license information that Bakery collected.
+Check unresolved references before using `notices.txt` for attribution.
+
+<SchemaViewer schema={LicensesSchema} />
+
+## File Inventory
+
+`files.json` records paths, owners and digests for files in the trees prepared
+for assembly.
+
+<SchemaViewer schema={FilesSchema} />
+
+## Compliance Report
+
+`compliance.json` contains the findings behind `compliance.html`. Use a finding's
+evidence digest to [record a review](/docs/bakery/next/reference/core/rules/compliance-report/#record-a-review).
+
+<SchemaViewer schema={ComplianceSchema} />
+
+## Source Manifest
+
+The `manifest.json` **inside** [`sources.tar`](/docs/bakery/next/source-archives/)
+lists the archived sources and exemptions.
+
+<SchemaViewer schema={SourceManifestSchema} />
+
+## Build Manifest
+
+The `manifest.json` **next to** `sources.tar` records the build inputs and
+expected outputs. Keep a trusted copy for [offline verification](/docs/bakery/next/compliance/#verify-the-release-offline).
+
+<SchemaViewer schema={BuildManifestSchema} />

@@ -5,11 +5,11 @@ order: 10
 ---
 
 import { SchemaViewer } from "@silitics/astro-schema-viewer"
-import ProjectSchema from "../../../../schemas/rugix-bakery-project.schema.json"
+import ProjectSchema from "../../../../schemas/bakery-next/rugix-bakery-project.schema.json"
 import LayerSchema from "../../../../schemas/rugix-bakery-layer.schema.json"
 import MixinSchema from "../../../../schemas/rugix-bakery-mixin.schema.json"
-import RecipeSchema from "../../../../schemas/rugix-bakery-recipe.schema.json"
-import RuleSchema from "../../../../schemas/rugix-bakery-rule.schema.json"
+import RecipeSchema from "../../../../schemas/bakery-next/rugix-bakery-recipe.schema.json"
+import RuleSchema from "../../../../schemas/bakery-next/rugix-bakery-rule.schema.json"
 import InvocationSchema from "../../../../schemas/rugix-bakery-rule-invocation.schema.json"
 import RepositorySchema from "../../../../schemas/rugix-bakery-repository.schema.json"
 import TestSchema from "../../../../schemas/rugix-bakery-test.schema.json"
@@ -35,8 +35,8 @@ build context. They have no separate Rugix Bakery TOML configuration.
 ## Projects and Systems
 
 A project declares repository dependencies and systems. Each system selects its
-architecture, layer, and either predefined image settings or a `build` rule
-invocation. Image layout types are included in this schema.
+architecture and layer. It can use predefined image settings, invoke rules
+through `rules` and `outputs`, and configure [release checks](/docs/bakery/next/compliance/).
 
 See [Projects](/docs/bakery/next/projects) and [Systems](/docs/bakery/next/systems) for examples.
 

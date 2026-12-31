@@ -444,7 +444,7 @@ architecture = "amd64"
 
 Rugix Bakery resolves `device` from the rule's repository and builds its parents and
 prerequisite rules in the same graph. The rule exports `rootfs`, `boot`,
-`config`, `artifacts`, and `bsp` directories, plus an `archive` file containing
+`config`, `artifacts`, `bsp` and `evidence` directories, plus an `archive` file containing
 the complete layer. A layer rule's interface does not declare output paths.
 
 A composition can bind these outputs to other rules, such as
@@ -595,6 +595,7 @@ invocation in one graph. The invocation receives these artifacts:
 | `boot`      | Directory | Layer's boot files                                                   |
 | `config`    | Directory | Layer's configuration files                                          |
 | `artifacts` | Directory | Recipe-produced artifacts                                            |
+| `evidence`  | Directory | Saved copyright notices and component records from recipes           |
 | `bsp`       | Directory | Layer's BSP files                                                    |
 | `layer`     | Directory | Complete release-prepared layer, including additional roots          |
 | `context`   | File      | System name, architecture, source date, and release identity as JSON |
@@ -623,11 +624,27 @@ with them. For example, a rule can convert the image to another format with
 `inputs.image = { rule = { node = "target", output = "image" } }`. Every
 declared system rule must be reachable from an output.
 
+The reserved `target` node also exposes the following outputs when you
+enable their system tables. Use the published file name as the output name,
+for example, `{ rule = { node = "target", output = "notices.txt" } }`.
+
+| System table | Outputs |
+| --- | --- |
+| `licenses` | `notices.txt`, `licenses.json` |
+| `sources` | `sources.tar` |
+| `components` | `components.json`, `sbom.spdx.json`, `sbom.cdx.json`, `bundle.spdx.json`, `bundle.cdx.json` |
+| `compliance` | All of the above plus `files.json`, `compliance.json` and `compliance.html` |
+
+If a run rule contributes software, [export its component records](/docs/bakery/next/reference/core/rules/components/#include-rule-outputs)
+as a directory and bind it to the system's `components.inputs`. This lets
+the [release report](/docs/bakery/next/compliance/) include software built
+outside the layer, such as a custom bootloader.
+
 Use `bake system device --artifact system.img` to build only the image and
 its dependencies. Repeating `--artifact` selects multiple published names.
 Filtering applies inside reusable compositions and deferred pipelines, so selecting
 an image skips independent bundle tasks. Publication replaces the output directory
-with the selected artifacts plus `build-context.json`.
+with the selected artifacts, `build-context.json` and the build manifest, `manifest.json`.
 
 The predefined pipeline includes a bundle for supported targets unless
 `bundle.enabled = false`. Systems without a target or with an unknown target
