@@ -23,7 +23,7 @@ Import URL
 </dt>
 <dd>
 
-https://downloads.raspberrypi.com/raspios_lite_arm64/images/raspios_lite_arm64-2026-04-14/2026-04-13-raspios-trixie-arm64-lite.img.xz
+https://downloads.raspberrypi.com/raspios_lite_arm64/images/raspios_lite_arm64-2026-10-06/2026-10-06-raspios-trixie-arm64-lite.img.xz
 
 </dd>
 
@@ -32,7 +32,7 @@ https://downloads.raspberrypi.com/raspios_lite_arm64/images/raspios_lite_arm64-2
 ## Behavior
 
 Imports the configured Raspberry Pi OS Lite image for arm64. The source URL pins
-a dated image rather than following the newest release. Add
+the 6 October 2026 release rather than following the newest release. Add
 core/rpi-raspios-setup when adapting the imported system for Rugix.
 
 ## Example
