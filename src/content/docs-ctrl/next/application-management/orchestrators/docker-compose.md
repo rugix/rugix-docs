@@ -55,7 +55,7 @@ or `docker` when using `--builder docker`).
 - `--builder` selects the builder for Compose `build:` entries. The default is `podman`; use `--builder docker` to build with Docker instead.
 - `--platform` targets the device architecture (e.g., `linux/arm64`, `linux/amd64`).
 - `--include` adds extra files or directories to the bundle.
-- `--components` adds component TOML or JSON files and directories to the bundle's [compatibility metadata](../../../updates/compatibility), an experimental feature.
+- `--components` adds JSON component files and directories that contain them to the bundle's [compatibility metadata](../../../updates/compatibility), an experimental feature.
 - `--health-check-timeout` writes the Docker Compose health-check timeout into `app.toml`. The default is 120 seconds; use `0` to disable waiting.
 - `--config-schema` and `--config-default` include the app's optional [JSON configuration contract](../../configuration).
 - `--config-env NAME=JSON_POINTER` projects a selected JSON scalar into the Compose interpolation environment. The option may be repeated.

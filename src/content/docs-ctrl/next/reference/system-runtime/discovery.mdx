@@ -42,7 +42,7 @@ The standard directories for status records and metric samples exist only below 
 
 ## Publishing Records
 
-Each record is a regular file with the extension `.json` that contains exactly one record of the directory's kind. The file name is up to the publisher. Writers omit optional fields that are not set.
+Each record is a regular file with the extension `.json` that contains exactly one record of the directory's kind. A directory can also contain a symlink with this extension to such a file, which suits systems like NixOS that link the files in `/etc` from elsewhere. The file name is up to the publisher. Writers omit optional fields that are not set.
 
 Use the `system-runtime` command-line tool to publish the result immediately after a check or measurement. For example, after `pg_isready` confirms that PostgreSQL accepts connections, publish a status record for the `app.telemetry.postgres` node:
 
@@ -67,7 +67,7 @@ Each status record and each metric sample has exactly one publisher. The directo
 
 ## Reading Records
 
-A reader collects records of each kind and applies overrides to component declarations, health nodes, and metric definitions. From highest to lowest, the directory levels are `/etc/system-runtime`, `/run/system-runtime`, and `/usr/lib/system-runtime` together with directories added by directory configurations. For records of the same kind with the same ID and owner, the reader keeps all valid records from the highest level that has any, at their original positions. Two records without an owner also count as having the same owner. For example, a device can override a threshold from the system image by publishing the node with the same ID and owner under `/etc/system-runtime/health/nodes`. An update of that owner removes the override, so device management can reapply it after the update.
+A reader collects records of each kind and applies overrides to component declarations, health nodes, and metric definitions. From highest to lowest, the directory levels are `/etc/system-runtime`, `/run/system-runtime`, and `/usr/lib/system-runtime` together with directories added by directory configurations. For records of the same kind with the same ID and owner, the reader keeps all valid records from the highest level that has any, at their original positions. Two records without an owner also count as having the same owner. For example, a device can override a threshold from the system image by publishing the node with the same ID and owner under `/etc/system-runtime/health/nodes`. An update that [replaces records by owner](../components#candidate-compositions) also removes the override, so device management can reapply it after the update.
 
 Records with the same ID can still remain after discovery, for example, if they have different owners or share the highest level. Status records and metric samples are all kept because overrides apply only to declarations, nodes, and definitions. Duplicate component IDs make the [composition inconsistent](../components#matching-and-consistency). Duplicate health node IDs produce an unknown result for that ID, and duplicate status records, metric definitions, or metric samples make the nodes using them unknown. [Health Reports](../health#health-reports) describes the diagnostics and results.
 
@@ -75,10 +75,10 @@ To read the records of one kind, a reader:
 
 1. Loads the directory configurations.
 2. Visits the standard directories in the order `/usr/lib`, `/etc`, and `/run`, then additional directories for that kind in configuration order.
-3. Resolves each directory to its physical location and traverses it depth-first, visiting entries in the order of the bytes of their names. It skips names beginning with `.` and symlinks inside the directory, and reads only regular `.json` files.
+3. Resolves each directory to its physical location and traverses it depth-first, visiting entries in the order of the bytes of their names. It skips names beginning with `.` and symlinks to directories. It reads regular files whose names end in `.json` and regular files to which a symlink with such a name points, whatever the name of the target.
 4. Reads each canonical absolute file path at most once. If several directories lead to the same path, the record keeps the position of its first visit and takes the highest level of those directories. Distinct paths to a hard-linked file count as distinct files.
 
-Readers skip missing directories and entries that disappear between listing and reading them. They skip paths whose existence cannot be determined, broken directory symlinks, directory paths that are not directories, directories they cannot list, and unreadable files or invalid records. Each of these failures produces an `Error` diagnostic. Readers ignore unknown fields and skip records with unsupported major versions. Within a supported major version, a newer minor version makes a component declaration invalid. Readers use other records with a newer minor version and add a `Warning` diagnostic. A node with an unknown health rule has unknown answers, and readers accept unfamiliar metric unit codes.
+Readers skip missing directories and entries that disappear between listing and reading them. They skip paths whose existence cannot be determined, directory paths that are broken symlinks, broken symlinks whose names end in `.json`, directory paths that are not directories, directories they cannot list, and unreadable files or invalid records. Each of these failures produces an `Error` diagnostic. Readers ignore unknown fields and skip records with unsupported major versions. Within a supported major version, a newer minor version makes a component declaration invalid. Readers use other records with a newer minor version and add a `Warning` diagnostic. A node with an unknown health rule has unknown answers, and readers accept unfamiliar metric unit codes.
 
 ## Adding Directories
 
@@ -115,7 +115,9 @@ The `current` symlink makes this configuration follow the app's lifecycle. While
 
 ### Rugix Ctrl's Component Directories
 
-For its [compatibility checks](../../../updates/compatibility), Rugix Ctrl reads component declarations from its own directories. The following configuration, for example, as `/usr/lib/system-runtime/directories/rugix.json`, makes them visible to readers of the specification:
+For its [compatibility checks](../../../updates/compatibility), Rugix Ctrl reads component declarations from the standard directories if its configuration selects them with `source = "system-runtime"`. Without this setting, it reads its own directories, which are deprecated. [Migrate to the standard directories](../../../updates/compatibility#migrating-from-earlier-component-directories), so that Rugix Ctrl and other readers see the same components.
+
+Until you migrate, the following configuration, for example, as `/usr/lib/system-runtime/directories/rugix.json`, makes the deprecated directories visible to other readers:
 
 ```json
 {
@@ -127,9 +129,7 @@ For its [compatibility checks](../../../updates/compatibility), Rugix Ctrl reads
 }
 ```
 
-Rugix Ctrl accepts component declarations in TOML or JSON, while readers of the specification only read `.json` files. Write declarations in JSON, including those shipped with apps, to make them visible to both. Give them an `owner` as well, because readers do not derive owners from directories.
-
-Rugix Ctrl also adds a `rugix.host` component with the capabilities `host.arch` and `rugix.ctrl` when it checks compatibility. This component does not exist as a file, so for other readers, requirements on these capabilities remain unsatisfied unless another component provides them.
+With this configuration, write declarations in JSON, because other readers skip TOML files. Give them an `owner` if a tool should be able to replace them by owner. All three directories have the lowest level for other readers, so a declaration in `/etc/rugix/components` does not override one of the system image. Other readers also do not see the component `rugix.host`, which Rugix Ctrl adds to the components of its own directories. For them, requirements on its capabilities `host.arch` and `rugix.ctrl` remain unsatisfied unless another component provides these.
 
 ## Sending Health to Another System
 
