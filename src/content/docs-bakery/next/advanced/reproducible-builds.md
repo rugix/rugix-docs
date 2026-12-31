@@ -11,6 +11,10 @@ We aim to enable reproducible builds of Rugix itself as well as of system images
 
 **Note that this is a work-in-progress effort and we are not fully there yet.**
 
+To keep the inputs of a release available after upstream repositories change,
+[lock the build inputs and archive them](/docs/bakery/next/advanced/build-inputs/).
+Then test whether a clean build produces identical artifacts.
+
 ## Source Date
 
 The source date is a fixed timestamp that build tools use when creating artifacts.
@@ -137,10 +141,12 @@ artifacts must also be deterministic. This guarantee applies to each ext4
 partition image, not the assembled disk image, unless the selected target
 documents a stronger guarantee.
 
-Furthermore, reproducibility of images requires support by the underlying Linux distribution.
-In particular, it requires that a distribution provides immutable snapshots of their repositories (rebuilding packages is outside the scope of Rugix).
+A clean rebuild needs the same distribution packages and repository metadata.
+If you rely on upstream mirrors, select an immutable repository snapshot.
+Alternatively, keep an [input archive](/docs/bakery/next/advanced/build-inputs/)
+with the APT downloads for that build.
 
-Among the distributions supported by Rugix, only Debian [officially provides immutable snapshots](https://snapshot.debian.org/) of their repositories.
+Debian [publishes repository snapshots](https://snapshot.debian.org/).
 Furthermore, Debian also participates in the Reproducible Builds project's [continuous reproducibility testing of their packages](https://tests.reproducible-builds.org/debian/reproducible.html).
 To use a snapshot, [set the `snapshot` parameter in a root layer](/docs/bakery/next/layers#root-layers). It pins the suite together with its updates and security updates.
 We aim to eventually support building fully reproducible Debian images based on the official snapshots.

@@ -37,8 +37,8 @@ Debian suite or codename, such as bookworm or trixie.
 
 Default: `""`
 
-Debian snapshot timestamp for the suite and its updates and security updates.
-Empty uses the selected mirror instead.
+Timestamp for the suite, updates, and security updates. Use auto to lock the
+current timestamp. Empty uses the selected mirror.
 
 </dd>
 
@@ -133,3 +133,11 @@ recipes = ["core/debian-bootstrap"]
 [parameters."core/debian-bootstrap"]
 suite = "trixie"
 ```
+
+## Automatic Snapshots
+
+Set `snapshot = "auto"` and bake with `--lock` to record the current UTC
+timestamp in `rugix-bakery.lock`. Each subsequent ordinary bake selects a new
+timestamp. Use `--frozen` to reuse the recorded timestamp for the same suite.
+The installed system also uses the snapshot. Configure live mirrors in a later
+recipe if devices need to fetch newer packages themselves.
