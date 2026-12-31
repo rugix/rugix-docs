@@ -5,8 +5,8 @@
 
 A release can depend on a moving Git branch, the latest version of a tool, or a
 package that disappears from a distribution mirror. A lockfile records which
-versions and files to use. An input archive keeps the files so you can test the
-release again without network access.
+versions and files to use. An input archive keeps the files so you can rebuild
+the system offline and check whether it matches the original release.
 
 ## Lock a Project
 
@@ -17,14 +17,51 @@ Use a current `run-bakery` launcher. For example, to lock a system named
 ./run-bakery bake system device --lock
 ```
 
-Once the lockfile exists, `bake`, `run` and `test` reuse its entries and add
-missing ones. Build every system and architecture you intend to ship. Each successful
-operation saves its entries, so a failed build can leave a partial lockfile.
-After all the builds succeed, review `rugix-bakery.lock` and commit it.
+If the first build fails, repeat it with `--lock`.
+Once `rugix-bakery.lock` exists, ordinary `bake`, `run` and `test` commands
+refresh the inputs they use. For example, a new bake can follow a Git branch,
+fetch fresh APT indexes and resolve a new firmware version. Bakery reruns
+steps that resolve mutable inputs even with a warm cache. This can repeat a
+Debian bootstrap or rebuild a tooling image. Use `--frozen` for local iteration
+when you want to reuse the recorded inputs, including with `run` and `test`.
 
-In CI, use `./run-bakery bake system device --locked`. The build fails if a
-required entry is missing. It can still download a missing file and checks the
-SHA-256 digest before using it.
+Bakery saves generated identities as soon as their step succeeds. They stay
+fixed even if a later step fails. Bakery saves refreshed dependencies only
+after a successful build. For `test`, all selected workflows must pass. For
+`run`, Bakery saves the changes before starting the VM.
+
+The lockfile's `targets` section tracks which inputs each build uses. Different
+systems, artifact selections, configuration paths, parameter file paths and
+mixin selections can share inputs. When you refresh one variant, Bakery
+removes superseded entries only if no other variant uses them. If you retire
+a variant, delete its entry from `targets` and bake again. The local file
+cache retains older downloads until you clear it.
+
+If the lockfile has no `targets` section, Bakery keeps existing inputs under
+`unassigned`. Build each variant you need without `--frozen`. Then remove
+`unassigned` and bake again to discard unused entries.
+
+Before the first commit, build every system and architecture you intend to
+ship. Review `rugix-bakery.lock` and add it to Git.
+
+For subsequent updates, bake again and review the changes.
+
+```shell
+./run-bakery bake system device
+git diff -- rugix-bakery.lock
+```
+
+For CI and release builds, use `./run-bakery bake system device --frozen`.
+Bakery requires a lockfile, rejects missing entries and leaves the file
+unchanged. It can still download a missing file and checks its SHA-256 digest
+against the lockfile. To test a release without network access, use an input
+archive as described below.
+
+Targets can share resolutions. For example, baking another system can move
+the automatic Debian snapshot for the same suite. If you ship multiple systems
+or architectures together, use a fixed snapshot timestamp for the release.
+After the final refresh, build every release target with `--frozen` to verify
+that the lockfile covers all of them.
 
 ### Prepare a Fresh CI Runner
 
@@ -36,8 +73,8 @@ the same multi-architecture tag. For local development images the
 entry contains a local image ID. Transfer those images using the same container
 runtime's `save` and `load` commands.
 
-To adopt a new image, change or unset `RUGIX_BAKERY_IMAGE`, run
-`./run-bakery lock update bakery`, then bake again without `--locked`.
+To adopt a new image, change or unset `RUGIX_BAKERY_IMAGE` and bake again
+without `--frozen`.
 
 Keep `.rugix/inputs/blobs` in a private CI cache. It contains downloaded files
 and the exact tooling images used by rules. For example, `core/rpi-u-boot`
@@ -48,7 +85,7 @@ archive, use GNU tar before running the build.
 ```shell
 mkdir -p .rugix/inputs
 tar -xf inputs.tar -C .rugix/inputs --wildcards 'blobs/*'
-./run-bakery bake system device --locked
+./run-bakery bake system device --frozen
 ```
 
 The archive only includes files used by that system. Allow for cache growth
@@ -70,38 +107,18 @@ can still access the network. Alpine's `apk` downloads are outside this mechanis
 Use the helpers below for custom downloads. APT URLs and redirects containing
 credentials or query strings are unsupported.
 
-For `--locked` builds and offline replay, Bakery allows expired APT metadata.
-APT still checks signatures and Bakery verifies each HTTP or HTTPS download
-against the lockfile. Ordinary builds that can add new entries keep APT's
-validity checks. If a pinned index expires, build with `--locked` or run
-`lock update apt` and bake again to refresh it. Prefer Debian snapshots to make old packages retrievable
-when the local cache is empty.
+Frozen builds and offline replay allow expired APT metadata. Bakery verifies
+each HTTP or HTTPS download against the lockfile. APT follows the configured
+signature policy. For example, the Debian bootstrap recipe treats a custom
+mirror as trusted. Ordinary builds keep APT's expiry checks except for Debian
+snapshot sources, whose metadata may already have expired.
 
-## Update Dependencies
+To pick up security fixes, schedule regular builds without `--frozen`.
+If you pin a Debian snapshot, advance its timestamp first. With
+[automatic snapshots](/docs/bakery/next/reference/core/recipes/debian-bootstrap/#automatic-snapshots),
+an ordinary build selects a new timestamp and a frozen build reuses it.
 
-A locked build can keep using old packages after a security update. Schedule
-regular updates and review the lockfile changes. The `lock update` command
-removes selected entries. The next ordinary bake resolves them again.
-For example, refresh the package indexes and packages as follows.
-
-```shell
-./run-bakery lock update apt
-./run-bakery bake system device
-git diff -- rugix-bakery.lock
-```
-
-The selector matches an exact key and keys that continue with `/` or `@`.
-For example, `lock update recipe/core/rugix-ctrl` refreshes Rugix Ctrl on the
-next build. Use `lock update layer` when you replace a local base image at the
-same URL. Use `lock update environment` to rebuild tooling images with fresh
-base images. Omit the selector to refresh all dependencies. Updates preserve
-generated identities.
-
-Running `lock update apt` leaves both explicit and automatic snapshot timestamps
-unchanged. To advance a snapshot, edit the configured timestamp or refresh the
-[automatic snapshot option](/docs/bakery/next/reference/core/recipes/debian-bootstrap/#automatic-snapshots).
-
-## Archive and Verify a Release
+## Archive a Release
 
 Keep project inputs in Git. Rugix Bakery saves the working copies of files in
 the Git index, including local edits. Track configuration, local overrides,
@@ -114,19 +131,13 @@ code, and tooling images. Check tracked files and Dockerfile contexts for
 credentials. To distribute corresponding source code, use the separate
 [`sources.tar` archive](/docs/bakery/next/source-archives/).
 
-Only reproduce archives you trust. The launcher can load an image and execute
-code from the archive. Keep secrets in untracked files or directories inside
-the project. Before replay, set `RUGIX_REPRODUCE_SECRETS` to an absolute directory
-containing the original files listed under `secrets` in the manifest. Preserve
-their project-relative paths. Keep secrets outside tooling contexts.
+Keep secrets in untracked files or directories inside the project and outside
+tooling contexts. You will need to supply them separately when rebuilding.
 
-For example, build the release, then check it on a host with the same CPU
-architecture and the same container runtime. Image IDs can differ between
-Docker and Podman. Replay ignores `DOCKER_FLAGS` to isolate the build.
+For example, archive the inputs for the locked system `device`.
 
 ```shell
-./run-bakery bake system device --locked --archive-inputs
-./run-bakery reproduce build/device/inputs.tar
+./run-bakery bake system device --frozen --archive-inputs
 ```
 
 Each `bake system` publishes `manifest.json`. It lists the selected build
@@ -134,14 +145,73 @@ options, the resolved inputs and their consumers, and the expected artifact
 digests. A cached operation contributes its original input records. Without
 locking, the manifest has no record of external resolutions.
 
-The optional `inputs.tar` includes the manifest, the entries used by this build,
-a project snapshot, the Bakery image, and files stored by digest. Allow several
-gigabytes for the image and additional space for package files. Copy both the
-archive and the launcher to release storage before the next `bake`, `run` or `test` replaces
-the system output directory.
+In this example, `build/device/inputs.tar` includes the manifest, the lockfile
+entries used by this build, a project snapshot, the Bakery image and files
+stored by digest. Allow several gigabytes for the image and additional space
+for package files. Copy the archive and `run-bakery` to release storage before
+the next `bake`, `run` or `test` replaces the system output directory.
 
-Reproduction runs in a fresh container with networking disabled. It compares
-the inputs and output digests and discards the temporary build when it exits.
+## Rebuild or Verify a Release Offline
+
+Use `rebuild` to recover the system artifacts or `reproduce` to check for an
+exact match. Both commands verify the archived files and run a frozen build
+with the recorded options. Bakery hides the caller's checkout and cache,
+disables networking for the build and fails if it consumes different inputs.
+
+Use the same CPU architecture and container runtime as the original build
+host. Image IDs can differ between Docker and Podman. Only use archives you
+trust. Loading the image and running the build executes code from the archive.
+
+### Select the Original Bakery Image
+
+Place the saved launcher and `inputs.tar` in an empty directory. Bakery checks
+the running image against the local image ID saved in the archive. To avoid
+a registry lookup, select that ID before starting the launcher.
+
+For example, with Podman, load the image if it is missing and select it for
+this shell. For Docker, replace `podman` with `docker` in both commands and
+set `export DOCKER=docker` if Podman is also installed.
+
+```shell
+export RUGIX_BAKERY_IMAGE="$(tar -xOf inputs.tar image.id)"
+if ! podman image inspect "$RUGIX_BAKERY_IMAGE" >/dev/null 2>&1; then
+    tar -xOf inputs.tar image.tar | podman load
+fi
+```
+
+To check which secrets you need to supply, run
+`tar -xOf inputs.tar manifest.json`. If the manifest lists entries under
+`secrets`, place them in a separate directory under the current directory,
+preserving their project-relative paths. For example, put `keys/signing` in
+`secrets/keys/signing` and append `--secrets secrets` to either command below.
+
+### Recover the Artifacts
+
+```shell
+./run-bakery rebuild inputs.tar
+```
+
+For the `device` system, Bakery writes the artifacts and a new `manifest.json`
+to `build/device/`. If any output differs from the original release, Bakery
+warns and keeps the results with their actual digests.
+
+Choose a new directory under the current directory. For example, if
+`build/device/` already exists, use `--output` to preserve the original
+release.
+
+```shell
+./run-bakery rebuild inputs.tar --output build/recovered
+```
+
+### Verify an Exact Match
+
+Run `reproduce` to fail on any difference in output digests. It discards the
+temporary build in all cases.
+
+```shell
+./run-bakery reproduce inputs.tar
+```
+
 A matching input set alone cannot guarantee identical artifacts. For example,
 a Debian bootstrap can copy the container's hostname and DNS configuration.
 Set the device hostname and configure its resolver explicitly. See
@@ -150,16 +220,16 @@ timestamps and other sources of variation.
 
 ## Register Inputs in Rules and Recipes
 
-Use `rugix-build lock` to skip a command when Bakery can reuse its result.
-Use `rugix-build record` to check a value or file another step produced each
-time your script runs. If your script also supports unlocked builds, check
+Use `rugix-build lock` to resolve an input once per build. Frozen builds reuse
+the recorded result. Use `rugix-build record` to check an existing value or
+file each time your script runs. If your script also supports unlocked builds, check
 whether `RUGIX_INPUTS` is set before calling either command.
 
-With `--locked`, both commands require an existing lockfile entry. If only
+With `--frozen`, both commands require an existing lockfile entry. If only
 the cached file is missing, `lock` can run the producer again. Bakery accepts
 the result only if its digest matches the lockfile.
 
-### Resolve an Input Once
+### Resolve an Input
 
 For example, generate a project-wide product identifier once.
 
@@ -186,9 +256,10 @@ Include every parameter that affects resolution in the request. Like shell
 command substitution, `lock resolve` removes trailing line feeds from the
 command's output.
 
-For a custom client, use `rugix-build lock file` and write the bytes to standard output. For
-example, a vendor client can read credentials from a secret binding while
-the request contains only the version and architecture.
+For a custom client, use `rugix-build lock file` and write the bytes to
+standard output. For example, reuse the tag resolved above with a vendor
+client that reads credentials from a secret binding. The request contains
+only the version and architecture.
 
 ```sh
 rugix-build lock file sdk --request "$tag/$RUGIX_ARCH" --output sdk.tar -- vendor-client download "$tag" "$RUGIX_ARCH"
@@ -223,18 +294,10 @@ the lockfile. Bakery retains the file bytes in its cache and includes them in
 values, file contents and requests. The optional `--request` distinguishes
 variants such as firmware for different architectures.
 
-If either input changes, `record` fails even if the previous bytes are cached.
+When an input changes, an ordinary build records its new value or digest.
+A frozen build rejects the change even if the previous bytes are cached.
 For values that change on each run, such as a random identifier, use
 `lock generate` to reuse the original value.
-
-To accept a new release in this example, clear the version and all firmware
-variants, then bake again without `--locked`.
-
-```sh
-./run-bakery lock update rule/package/version
-./run-bakery lock update rule/package/firmware
-./run-bakery bake system device
-```
 
 If obtaining the files requires network access, use `rugix-build lock file`
 instead. Replay can then reuse the archived bytes and skip the download.
