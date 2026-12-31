@@ -47,7 +47,7 @@ may identify a library that no recipe registered for source collection.
 | To investigate | Look in `build/device/` |
 | --- | --- |
 | What a recipe, rule or package contributed | `components.json` |
-| What ships in each artifact | [Image and bundle SBOMs](/docs/bakery/next/sbom-generation/) |
+| Components assigned to each artifact | [Image and bundle SBOMs](/docs/bakery/next/sbom-generation/) |
 | Attribution and unresolved license labels | `notices.txt` and `licenses.json` |
 | Sources, build material and exemptions | [`sources.tar`](/docs/bakery/next/source-archives/) |
 | File owners, expected checksums and actual digests | `files.json` |
@@ -99,7 +99,9 @@ separately.
 Findings start as warnings. Once you have investigated the first report,
 choose which unresolved findings should fail CI. For example, require an
 owner for executables and shared libraries in the scanned root filesystem.
-Boot, firmware and configuration files have a separate check, `unowned-firmware`.
+The separate `unowned-firmware` check covers files in the boot and
+configuration trees, plus paths under `/boot/` or containing `/firmware/`
+in the root filesystem.
 
 ```toml title="rugix-bakery.toml"
 [systems.device.compliance.policy]

@@ -59,20 +59,25 @@ uploading it to preserve hidden files, symbolic links and file permissions.
     path: customized.tar
 ```
 
-Store an authenticated copy of `build/customized/manifest.json` separately.
-After downloading and unpacking the workflow artifact, extract the trusted
-archive in a clean project directory with GNU tar.
+During the build job, save an authenticated copy of
+`build/customized/manifest.json` separately. Anyone who can replace the
+workflow artifact must have no write access to this copy.
+Download the artifact from the expected workflow run and verify its origin
+before extracting it. Unpack the workflow artifact and extract the tar
+archive in a clean project directory with GNU tar. Use a filesystem and
+user mapping that support the original file metadata. The extraction
+process needs permission to restore all recorded owners and attributes.
 
 ```shell
-tar --acls --xattrs --xattrs-include='*' --selinux --numeric-owner -xpf customized.tar
+tar --acls --xattrs --xattrs-include='*' --selinux --numeric-owner \
+    --same-owner -xpf customized.tar
 ```
 
 Open `build/customized/compliance.html` to review the findings. For
 [offline verification](/docs/bakery/next/compliance/#verify-the-release-offline),
-use `customized` in place of `device`. If you publish custom directory outputs,
-restore them on a filesystem and with a user mapping that preserve the original
-owners, permissions and extended attributes. Bakery includes this metadata in
-directory digests.
+use `customized` in place of `device`. Resolve any extraction errors first.
+Bakery includes owners, permissions and extended attributes in the digests
+of all directory outputs, including `filesystems`, `artifacts` and `bsp`.
 
 ## GitLab CI/CD
 

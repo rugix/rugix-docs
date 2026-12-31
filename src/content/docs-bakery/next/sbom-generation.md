@@ -9,7 +9,7 @@ use a vulnerability scanner such as [Grype](https://github.com/anchore/grype)
 to find releases that include an affected version of a library.
 If you maintain technical documentation for the EU Cyber Resilience Act,
 keep each SBOM with the release it describes so you can trace a newly
-disclosed vulnerability to the affected devices.
+disclosed vulnerability to the affected releases.
 
 By default, the predefined pipeline uses [Syft](https://github.com/anchore/syft)
 to scan the root filesystem. A full build of a system named `device` writes
