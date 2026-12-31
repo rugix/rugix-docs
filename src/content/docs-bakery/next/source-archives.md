@@ -41,8 +41,24 @@ product-app = "Proprietary software of Example Inc."
 ```
 
 Use the name of the source package from the error, which may differ from the name of the installed package.
-An exemption applies to all versions of the source.
+This form of exemption applies to all versions of the source.
 The archive does not contain exempt sources, but its manifest lists them with your reasons.
+
+To review each update separately, use an exact version instead. For example,
+if your recipe declares a binary-only firmware component, record the version
+and the reason for omitting its source.
+
+```toml title="rugix-bakery.toml"
+[[systems.device.sources.reviewed]]
+kind = "declared"
+name = "radio-firmware"
+version = "2"
+reason = "The vendor supplies version 2 as a binary under agreement 42."
+```
+
+Use `debian` for a Debian source package, `bakery` for a boot component that
+Bakery adds or `declared` for a component registered by a recipe or rule.
+If the version changes, Bakery needs the new source or another exemption.
 
 Rugix Bakery identifies sources by name and version.
 If you modify a package from Debian, give it a version of its own.
@@ -67,14 +83,32 @@ Some [targets](/docs/bakery/next/systems#targets) add a bootloader without a Deb
   raspberrypi-firmware = "Binary firmware under the license of Raspberry Pi."
   ```
 
-Rugix Bakery cannot detect any other software without a Debian package.
-Collect the sources of such software separately, for example:
+For verified EFI images, Bakery tracks the source of the systemd-boot and
+EFI stub binaries that its core rules supply. The
+[`core/rugix-ctrl` recipe](/docs/bakery/next/reference/core/recipes/rugix-ctrl/)
+records the selected release or the Git revision bundled with Bakery.
+If the recipe installs a release tarball, it registers the source URL and
+license expression without a notice. Check the `missing-notice` finding
+and include the release's license texts in your attribution.
 
-- Files that your recipes copy and packages that they install with other package managers, such as `pip` or `npm`.
-- Files from the core recipes `core/rpi-include-firmware` and, for architectures without a Debian package of Rugix Ctrl, `core/rugix-ctrl`.
-- Firmware and other files from a board support package.
-- The systemd-boot and EFI stub executables in verified EFI images.
-  You can [use those of the Debian package](/docs/bakery/next/reference/core/rules/image-efi-verified#take-systemd-boot-and-the-efi-stub-from-the-root-filesystem) instead, whose source the archive contains.
+If you use `core/rpi-include-firmware`, review each registered EEPROM binary,
+such as `rpi-pieeprom.upd`. Use `kind = "declared"` for these exemptions.
+The version is the file digest, so a version-specific exemption expires
+when the file changes.
+
+For software that your own recipes or rules copy, [declare the corresponding
+sources](/docs/bakery/next/reference/core/rules/components/). Bakery puts them
+under `declared/<name>/<version>/` in the archive. Include the patches,
+configuration and build scripts needed to rebuild your version. Check these
+files before sharing the archive.
+
+Check packages installed with `pip` or `npm` and files from board support
+packages separately. Source collection can succeed without them. Even when
+Syft identifies an undeclared package, Bakery needs a declaration to locate
+its source. In the [release report](/docs/bakery/next/compliance/), look
+for `missing-source` on identified components and `unowned-firmware` or
+`unowned-executable` on files with no owner. An ordinary data file may
+trigger none of these checks.
 
 See the [`core/debian-sources` rule](/docs/bakery/next/reference/core/rules/debian-sources) for the layout of the archive, the format of the manifest, and the locations where Rugix Bakery looks for sources.
 

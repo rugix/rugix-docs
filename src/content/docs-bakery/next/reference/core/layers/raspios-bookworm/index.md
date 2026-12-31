@@ -23,7 +23,7 @@ Import URL
 </dt>
 <dd>
 
-https://downloads.raspberrypi.com/raspios_lite_arm64/images/raspios_lite_arm64-2024-03-15/2024-03-15-raspios-bookworm-arm64-lite.img.xz
+https://downloads.raspberrypi.com/raspios_oldstable_lite_arm64/images/raspios_oldstable_lite_arm64-2026-10-06/2026-10-06-raspios-bookworm-arm64-lite.img.xz
 
 </dd>
 
@@ -40,7 +40,7 @@ Import URL
 </dt>
 <dd>
 
-https://downloads.raspberrypi.com/raspios_lite_armhf/images/raspios_lite_armhf-2024-03-15/2024-03-15-raspios-bookworm-armhf-lite.img.xz
+https://downloads.raspberrypi.com/raspios_oldstable_lite_armhf/images/raspios_oldstable_lite_armhf-2026-10-06/2026-10-06-raspios-bookworm-armhf-lite.img.xz
 
 </dd>
 
@@ -49,8 +49,8 @@ https://downloads.raspberrypi.com/raspios_lite_armhf/images/raspios_lite_armhf-2
 ## Behavior
 
 Imports the configured Raspberry Pi OS Lite image for arm64 or armhf. The source
-URLs pin dated images rather than following the newest release. Add
-core/rpi-raspios-setup when adapting the imported system for Rugix.
+URLs pin the 6 October 2026 release rather than following the newest release.
+Add core/rpi-raspios-setup when adapting the imported system for Rugix.
 
 ## Example
 

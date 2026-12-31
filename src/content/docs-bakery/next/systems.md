@@ -30,8 +30,13 @@ Build all published artifacts with:
 
 Select artifacts by published file name with repeatable `--artifact` flags.
 For example, `--artifact system.img` skips bundle and SBOM work that the image
-does not depend on. `--output DIR` replaces that directory with exactly the
-selected artifacts and `build-context.json`. The default is `build/<system>/`.
+does not depend on. `--output DIR` replaces that directory with the selected
+artifacts, `build-context.json` and `manifest.json`. The default is `build/<system>/`.
+
+Enable [release compliance](/docs/bakery/next/compliance/) to collect notices,
+sources and component inventories and check the release against your policy.
+For a release build, keep the full set of artifacts together so that you can
+verify the directory offline.
 
 `bake image` and `bake bundle` remain available as deprecated commands.
 
@@ -179,6 +184,10 @@ Add this line to the existing `[systems.efi.outputs]` table:
 The `context` input binds implicitly by name. Building `efi` publishes both
 the verified artifacts and the inventory. Selecting only `system.img` skips
 this independent SBOM rule and the update bundle.
+
+If you enable the [component inventory](/docs/bakery/next/sbom-generation/)
+or release compliance, omit this rule and its output binding. Bakery then
+publishes `sbom.spdx.json` as part of the inventory.
 
 ### Bundle Encoding
 

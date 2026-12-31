@@ -1,0 +1,635 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "rugix_bakery.rules.RuleDefinition",
+  "type": "object",
+  "description": "A reusable operation or composition.",
+  "properties": {
+    "description": {
+      "type": "string"
+    },
+    "category": {
+      "type": "string"
+    },
+    "inputs": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/rugix_bakery.rules.RuleInput"
+      }
+    },
+    "parameters": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/rugix_bakery.recipes.ParameterDef"
+      }
+    },
+    "secrets": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "rule-parameters": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/rugix_bakery.rules.RuleParameterDef"
+      }
+    },
+    "execution": {
+      "$ref": "#/$defs/rugix_bakery.rules.RuleExecution"
+    }
+  },
+  "required": [
+    "execution"
+  ],
+  "unevaluatedProperties": false,
+  "$defs": {
+    "rugix_bakery.components.Component": {
+      "type": "object",
+      "description": "A shipped component. Local inputs are relative to the definition directory.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "architecture": {
+          "type": "string"
+        },
+        "supplier": {
+          "type": "string"
+        },
+        "homepage": {
+          "type": "string"
+        },
+        "purl": {
+          "type": "string"
+        },
+        "license": {
+          "type": "string"
+        },
+        "notice": {
+          "type": "string"
+        },
+        "notices": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "dependencies": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "distribution": {
+          "$ref": "#/$defs/rugix_bakery.components.Distribution"
+        },
+        "package": {
+          "type": "string"
+        },
+        "source-url": {
+          "type": "string"
+        },
+        "source-sha-256": {
+          "type": "string"
+        },
+        "source-input": {
+          "type": "string"
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "sbom": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version"
+      ],
+      "unevaluatedProperties": false
+    },
+    "rugix_bakery.components.Distribution": {
+      "enum": [
+        "both",
+        "image",
+        "bundle"
+      ]
+    },
+    "rugix_bakery.recipes.ParameterDef": {
+      "type": "object",
+      "description": "Recipe parameter definition.",
+      "properties": {
+        "description": {
+          "type": "string"
+        },
+        "default": {
+          "$ref": "#/$defs/rugix_bakery.recipes.ParameterValue"
+        }
+      },
+      "required": [],
+      "unevaluatedProperties": false
+    },
+    "rugix_bakery.recipes.ParameterValue": {
+      "description": "Value of a parameter.",
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": [
+            "integer",
+            "string"
+          ],
+          "format": "int64",
+          "pattern": "^-?[0-9]+$"
+        },
+        {
+          "type": [
+            "number",
+            "string"
+          ],
+          "pattern": "^(NaN|[+-]?Infinity)$"
+        }
+      ]
+    },
+    "rugix_bakery.rules.ArtifactInput": {
+      "type": "object",
+      "description": "An artifact input with optional documentation.",
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/rugix_bakery.rules.ArtifactKind"
+        },
+        "description": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "unevaluatedProperties": false
+    },
+    "rugix_bakery.rules.ArtifactKind": {
+      "enum": [
+        "file",
+        "directory"
+      ],
+      "description": "Filesystem object accepted by an input or produced by an output."
+    },
+    "rugix_bakery.rules.ArtifactOutput": {
+      "type": "object",
+      "description": "An artifact output with optional documentation.",
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/rugix_bakery.rules.ArtifactKind"
+        },
+        "description": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "unevaluatedProperties": false
+    },
+    "rugix_bakery.rules.ArtifactSelection": {
+      "type": "object",
+      "description": "A path within a directory artifact. Symlinks must resolve inside that directory.",
+      "properties": {
+        "source": {
+          "$ref": "#/$defs/rugix_bakery.rules.ArtifactSource"
+        },
+        "path": {
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/rugix_bakery.rules.ArtifactKind"
+        }
+      },
+      "required": [
+        "source",
+        "path",
+        "kind"
+      ],
+      "unevaluatedProperties": false
+    },
+    "rugix_bakery.rules.ArtifactSource": {
+      "description": "An artifact reference within a composition.",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "input": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "input"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "path"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "rule": {
+              "$ref": "#/$defs/rugix_bakery.rules.RuleOutputSource"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "rule"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "select": {
+              "$ref": "#/$defs/rugix_bakery.rules.ArtifactSelection"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "select"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "tree": {
+              "type": "object",
+              "additionalProperties": {
+                "$ref": "#/$defs/rugix_bakery.rules.ArtifactSource"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "tree"
+          ]
+        }
+      ]
+    },
+    "rugix_bakery.rules.InterfaceParameter": {
+      "type": "object",
+      "description": "A parameter supplied through a rule parameter interface.",
+      "properties": {
+        "description": {
+          "type": "string"
+        }
+      },
+      "required": [],
+      "unevaluatedProperties": false
+    },
+    "rugix_bakery.rules.ParameterBinding": {
+      "description": "A literal parameter value or a reference to an enclosing parameter.",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "parameter": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "parameter"
+          ]
+        },
+        {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "boolean"
+            },
+            {
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int64",
+              "pattern": "^-?[0-9]+$"
+            },
+            {
+              "type": [
+                "number",
+                "string"
+              ],
+              "pattern": "^(NaN|[+-]?Infinity)$"
+            }
+          ]
+        }
+      ]
+    },
+    "rugix_bakery.rules.RuleBinding": {
+      "type": "object",
+      "description": "An implementation bound to a rule parameter.\n\nBindings resolve in the scope that contains them. The graph supplies the\ninterface inputs and parameters, which a binding must not bind.",
+      "properties": {
+        "uses": {
+          "$ref": "#/$defs/rugix_bakery.rules.RuleReference"
+        },
+        "inputs": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/rugix_bakery.rules.ArtifactSource"
+          }
+        },
+        "parameters": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/rugix_bakery.rules.ParameterBinding"
+          }
+        },
+        "secrets": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/rugix_bakery.rules.ArtifactSource"
+          }
+        },
+        "rules": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/rugix_bakery.rules.RuleBinding"
+          }
+        }
+      },
+      "required": [],
+      "unevaluatedProperties": false
+    },
+    "rugix_bakery.rules.RuleExecution": {
+      "description": "Implementation of a reusable rule.",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "run"
+            },
+            "components": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/rugix_bakery.components.Component"
+              }
+            },
+            "env": {
+              "type": "string"
+            },
+            "command": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "outputs": {
+              "type": "object",
+              "additionalProperties": {
+                "$ref": "#/$defs/rugix_bakery.rules.RuleOutput"
+              }
+            },
+            "cache": {
+              "type": "boolean"
+            },
+            "uses-source-date-epoch": {
+              "type": "boolean"
+            },
+            "uses-cache-dir": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "type",
+            "command",
+            "outputs"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "graph"
+            },
+            "rules": {
+              "type": "object",
+              "additionalProperties": {
+                "$ref": "#/$defs/rugix_bakery.rules.RuleInvocation"
+              }
+            },
+            "outputs": {
+              "type": "object",
+              "additionalProperties": {
+                "$ref": "#/$defs/rugix_bakery.rules.ArtifactSource"
+              }
+            }
+          },
+          "required": [
+            "type",
+            "rules",
+            "outputs"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "layer"
+            },
+            "layer": {
+              "type": "string"
+            },
+            "architecture": {
+              "$ref": "#/$defs/rugix_bakery.systems.Architecture"
+            }
+          },
+          "required": [
+            "type",
+            "layer",
+            "architecture"
+          ]
+        }
+      ]
+    },
+    "rugix_bakery.rules.RuleInput": {
+      "type": "object",
+      "description": "An artifact input of a rule.",
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/rugix_bakery.rules.ArtifactKind"
+        },
+        "description": {
+          "type": "string"
+        },
+        "default": {
+          "$ref": "#/$defs/rugix_bakery.rules.ArtifactSource"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "unevaluatedProperties": false
+    },
+    "rugix_bakery.rules.RuleInvocation": {
+      "type": "object",
+      "description": "An invocation of a repository-defined rule.",
+      "properties": {
+        "uses": {
+          "$ref": "#/$defs/rugix_bakery.rules.RuleReference"
+        },
+        "inputs": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/rugix_bakery.rules.ArtifactSource"
+          }
+        },
+        "parameters": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/rugix_bakery.rules.ParameterBinding"
+          }
+        },
+        "secrets": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/rugix_bakery.rules.ArtifactSource"
+          }
+        },
+        "rules": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/rugix_bakery.rules.RuleBinding"
+          }
+        }
+      },
+      "required": [
+        "uses"
+      ],
+      "unevaluatedProperties": false
+    },
+    "rugix_bakery.rules.RuleOutput": {
+      "type": "object",
+      "description": "A declared command output.",
+      "properties": {
+        "description": {
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/rugix_bakery.rules.ArtifactKind"
+        },
+        "path": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "path"
+      ],
+      "unevaluatedProperties": false
+    },
+    "rugix_bakery.rules.RuleOutputSource": {
+      "type": "object",
+      "description": "Reference to a node output.",
+      "properties": {
+        "node": {
+          "type": "string"
+        },
+        "output": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "node",
+        "output"
+      ],
+      "unevaluatedProperties": false
+    },
+    "rugix_bakery.rules.RuleParameterDef": {
+      "type": "object",
+      "description": "An operation that a graph calls through a fixed interface.\n\nThe graph supplies the interface inputs and parameters at each call site and\nuses the interface outputs. Implementations may require additional inputs,\nparameters, and secrets, which the binding of the implementation supplies.",
+      "properties": {
+        "description": {
+          "type": "string"
+        },
+        "inputs": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/rugix_bakery.rules.ArtifactInput"
+          }
+        },
+        "parameters": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/rugix_bakery.rules.InterfaceParameter"
+          }
+        },
+        "outputs": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/rugix_bakery.rules.ArtifactOutput"
+          }
+        },
+        "default": {
+          "$ref": "#/$defs/rugix_bakery.rules.RuleInvocation"
+        }
+      },
+      "required": [
+        "outputs",
+        "default"
+      ],
+      "unevaluatedProperties": false
+    },
+    "rugix_bakery.rules.RuleReference": {
+      "description": "A rule name or the implementation of an enclosing rule parameter.",
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "rule-parameter": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "rule-parameter"
+          ]
+        }
+      ]
+    },
+    "rugix_bakery.systems.Architecture": {
+      "enum": [
+        "amd64",
+        "arm64",
+        "armv7",
+        "armhf",
+        "arm"
+      ],
+      "description": "Architecture."
+    }
+  }
+}

@@ -171,6 +171,51 @@ Populate an existing disk layout with numbered partition images.
 
 <dt>
 
+[`core/compliance-files`](./compliance-files/)
+
+</dt>
+<dd>
+
+Check file ownership and package integrity.
+
+</dd>
+
+<dt>
+
+[`core/compliance-report`](./compliance-report/)
+
+</dt>
+<dd>
+
+Verify release evidence and apply project policy.
+
+</dd>
+
+<dt>
+
+[`core/components`](./components/)
+
+</dt>
+<dd>
+
+Combine component records with a filesystem scan and produce SPDX and CycloneDX
+software inventories.
+
+</dd>
+
+<dt>
+
+[`core/debian-licenses`](./debian-licenses/)
+
+</dt>
+<dd>
+
+Collect copyright notices and analyze Debian licenses.
+
+</dd>
+
+<dt>
+
 [`core/debian-sources`](./debian-sources/)
 
 </dt>

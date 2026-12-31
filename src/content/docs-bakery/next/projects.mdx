@@ -3,7 +3,7 @@ order: 20
 ---
 
 import { SchemaViewer } from "@silitics/astro-schema-viewer"
-import ProjectSchema from "../../../schemas/rugix-bakery-project.schema.json"
+import ProjectSchema from "../../../schemas/bakery-next/rugix-bakery-project.schema.json"
 
 # Projects
 
@@ -132,7 +132,7 @@ We explain those sections in further detail in dedicated sections of this docume
 To give you an idea how a configuration file may look like, here is an example:
 
 ```toml title="rugix-bakery.toml"
-#:schema https://raw.githubusercontent.com/rugix/rugix/refs/tags/v0.8.0/schemas/rugix-bakery-project.schema.json
+#:schema https://raw.githubusercontent.com/rugix/rugix-bakery/main/schemas/rugix-bakery-project.schema.json
 
 [repositories]
 rugix-extra = { git = "https://github.com/rugix/rugix-extra.git", branch = "v0.9" }
