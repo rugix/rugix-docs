@@ -277,12 +277,13 @@ This provides a very flexible mechanism to generate all kinds of build artifacts
 When a step copies a binary directly into the system, register its resolved
 version in the same step. For example, suppose a `run` step has installed
 `/usr/bin/controller` and stored the selected version in `version`.
-If the recipe directory contains the matching source archive and notice,
-the step can register them together.
+The step writes to `$RUGIX_ROOT_DIR/usr/bin/controller`, but `--file` takes
+the path on the device. For an MIT-licensed release with its full notice and
+source archive in the recipe directory, register them together.
 
 ```sh
 rugix-build component add controller --version "$version" \
-    --file /usr/bin/controller \
+    --file /usr/bin/controller --license MIT \
     --notice "$RECIPE_DIR/NOTICE" \
     --source "$RECIPE_DIR/controller-$version.tar.gz"
 ```
@@ -291,6 +292,8 @@ If you already [retained the source as a build input](/docs/bakery/next/advanced
 use `--source-input` with the input name from this recipe. For a fixed version,
 you can [declare the component in the recipe configuration](/docs/bakery/next/compliance/#investigate-a-finding).
 Registration works even when the system does not request reports.
+For a working example, see how [`core/rugix-ctrl`](/docs/bakery/next/reference/core/recipes/rugix-ctrl/#behavior)
+records the selected version and its upstream source.
 
 If you strip Debian documentation to save space, run `rugix-build save-licenses`
 after installing packages and before removing their notices. The

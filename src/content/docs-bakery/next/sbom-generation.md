@@ -7,6 +7,8 @@ order: 90
 A software bill of materials (SBOM) lists the software in a release. You can
 use a vulnerability scanner such as [Grype](https://github.com/anchore/grype)
 to find releases that include an affected version of a library.
+If you maintain technical documentation for the EU Cyber Resilience Act,
+keep each SBOM with the release it describes.
 
 By default, the predefined pipeline uses [Syft](https://github.com/anchore/syft)
 to scan the root filesystem. A full build of a system named `device` writes
@@ -27,7 +29,8 @@ this table to your project.
 
 [Release compliance](/docs/bakery/next/compliance/) already enables this
 inventory. If you use custom rules, remove any output bindings that would
-publish the same file names.
+publish the same file names. Remove any rules left without a consumer, such
+as a [standalone SBOM rule](/docs/bakery/next/systems/#add-an-inventory-to-a-verified-system).
 
 Run `./run-bakery bake system device` and inspect `build/device/components.json`.
 It lists installed Debian packages and their source packages, including

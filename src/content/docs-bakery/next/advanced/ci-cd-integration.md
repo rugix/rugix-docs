@@ -33,6 +33,25 @@ jobs:
           path: build/customized/system.img
 ```
 
+### Retain Release Evidence
+
+If you enable [release compliance](/docs/bakery/next/compliance/) for
+`customized`, add this step after the build. It preserves the release
+directory even when a policy check fails, so you can open `compliance.html`
+and verify the evidence offline.
+
+```yaml
+- name: Save release for review
+  if: ${{ !cancelled() }}
+  uses: actions/upload-artifact@v4
+  with:
+    name: customized-review
+    path: build/customized/
+```
+
+Keep access to this artifact restricted to reviewers. It can contain source
+code and build material. Store a trusted copy of `manifest.json` separately.
+
 ## GitLab CI/CD
 
 To run Rugix Bakery in GitLab CI/CD it needs to be configured such that it is able to start Docker containers.

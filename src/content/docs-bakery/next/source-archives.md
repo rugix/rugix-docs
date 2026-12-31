@@ -87,16 +87,27 @@ For verified EFI images, Bakery tracks the source of the systemd-boot and
 EFI stub binaries that its core rules supply. The
 [`core/rugix-ctrl` recipe](/docs/bakery/next/reference/core/recipes/rugix-ctrl/)
 records the selected release or the Git revision bundled with Bakery.
-If you use `core/rpi-include-firmware`, review each registered EEPROM binary.
-Its version is the file digest, so a version-specific exemption expires
+If the recipe installs a release tarball, it registers the source URL and
+license expression without a notice. Check the `missing-notice` finding
+and include the release's license texts in your attribution.
+
+If you use `core/rpi-include-firmware`, review each registered EEPROM binary,
+such as `rpi-pieeprom.upd`. Use `kind = "declared"` for these exemptions.
+The version is the file digest, so a version-specific exemption expires
 when the file changes.
 
 For software that your own recipes or rules copy, [declare the corresponding
 sources](/docs/bakery/next/reference/core/rules/components/). Bakery puts them
 under `declared/<name>/<version>/` in the archive. Include the patches,
 configuration and build scripts needed to rebuild your version. Check these
-files before sharing the archive. A scanner finding alone does not tell
-Bakery where to obtain the source.
+files before sharing the archive.
+
+Check packages installed with `pip` or `npm` and files from board support
+packages separately. Source collection can succeed without them. Even when
+Syft identifies an undeclared package, Bakery needs a declaration to locate
+its source. Enable [release compliance](/docs/bakery/next/compliance/) to
+see these gaps and set `missing-source = "error"` in the policy to fail CI
+on unresolved findings.
 
 See the [`core/debian-sources` rule](/docs/bakery/next/reference/core/rules/debian-sources) for the layout of the archive, the format of the manifest, and the locations where Rugix Bakery looks for sources.
 

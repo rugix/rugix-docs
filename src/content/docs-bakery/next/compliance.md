@@ -11,6 +11,18 @@ the same build as your image and update bundle.
 
 ## Build a Release Report
 
+Use the [launcher from the main branch](https://github.com/rugix/rugix-bakery/blob/main/container/run-bakery)
+and a Bakery image that supports `check-release`. To try the development
+version, select the image built from that branch in your shell.
+
+```shell
+export RUGIX_BAKERY_IMAGE=ghcr.io/rugix/rugix-bakery:branch-main
+./run-bakery help check-release
+```
+
+For releases, [pin the image by digest](/docs/bakery/next/advanced/build-inputs/#lock-a-project)
+so you can use the same version for verification.
+
 For an existing Debian or Raspberry Pi OS system named `device`, add this table
 to your project.
 
@@ -28,8 +40,9 @@ Build all the system's artifacts together.
 Open `build/device/compliance.html` to see the components, license conclusions,
 source coverage and findings. Keep the report with the files it links to.
 If the build stops during source collection, [resolve missing sources](/docs/bakery/next/source-archives/#resolve-missing-sources)
-and repeat the build. The report needs a complete source archive, including
-the reasons for any exemptions.
+and repeat the build. The report requires `sources.tar`. Even when the archive
+builds successfully, check for `missing-source` findings. For example, Syft
+may identify a library that no recipe registered for source collection.
 
 | To investigate | Look in `build/device/` |
 | --- | --- |
@@ -39,6 +52,10 @@ the reasons for any exemptions.
 | Sources, build material and exemptions | [`sources.tar`](/docs/bakery/next/source-archives/) |
 | File owners, expected checksums and actual digests | `files.json` |
 | Findings, recorded decisions and policy errors | `compliance.json` |
+
+Review `notices.txt` against the original notices and license terms before
+distribution. A `missing-notice` finding can also mean that a notice refers
+to a shared license text that is absent from the system.
 
 For a smaller build, enable just the [license collector](/docs/bakery/next/reference/core/rules/debian-licenses/),
 [component inventory](/docs/bakery/next/reference/core/rules/components/) or
@@ -51,13 +68,15 @@ Suppose a recipe installs `/usr/bin/controller` from your own release tarball.
 The file scan finds an executable that no Debian package claims. The report
 lists it under `unowned-executable`.
 
-If the recipe always installs version `1.2.3`, put the source archive and
-notice next to `recipe.toml`, then add a declaration to that file.
+Suppose you have verified that version `1.2.3` uses the MIT license. If
+the recipe always installs this version, place the source archive and the
+full license notice next to `recipe.toml`, then add a declaration to that file.
 
 ```toml title="recipes/controller/recipe.toml"
 [[components]]
 name = "controller"
 version = "1.2.3"
+license = "MIT"
 files = ["/usr/bin/controller"]
 notices = ["NOTICE"]
 sources = ["controller-1.2.3.tar.gz"]
@@ -67,41 +86,54 @@ The declaration describes what the recipe installs. Keep the installation
 step in place. If the step selects a version at build time,
 [register the resolved component](/docs/bakery/next/recipes/#register-installed-software)
 there instead. Rebuild and check the owner in `files.json` and the source
-entry in the manifest inside `sources.tar`.
+entry in the manifest inside `sources.tar`. The ownership finding should
+disappear. You may still see `unverified-file` because there is no independent
+package checksum for this binary.
 
 The scan covers the root filesystem and the boot and configuration trees
 prepared for assembly. Check any files that custom image rules add later
-separately. Review the original notices and license terms before distribution.
+separately.
 
 ## Enforce a Release Policy
 
 Findings start as warnings. Once you have investigated the first report,
-choose which unresolved findings should fail CI. For example, add this table
-to require an owner for executables and a license conclusion for each component.
+choose which unresolved findings should fail CI. For example, require an
+owner for every executable.
 
 ```toml title="rugix-bakery.toml"
 [systems.device.compliance.policy]
 unowned-executable = "error"
-unknown-license = "error"
 ```
 
-Run the full system build in CI and retain the reports even on failure. A
-policy error gives the command a nonzero exit status after it writes the
+Run the full system build in CI and [retain the reports even on failure](/docs/bakery/next/advanced/ci-cd-integration/#retain-release-evidence).
+A policy error gives the command a nonzero exit status after it writes the
 reports. Use the [JSON field reference](/docs/bakery/next/reference/release-evidence/)
 to process findings in your own tools.
 
-When you have checked a specific finding, you can
+Before adding `unknown-license = "error"`, inspect `licenses.json`. A Debian
+package can contain files under several licenses, so Bakery may have no
+single conclusion even with a complete copyright file. After checking the
+terms, use [label mappings or package corrections](/docs/bakery/next/reference/core/rules/debian-licenses/#review-the-evidence)
+for decisions that apply across versions.
+
+For a decision specific to one finding, you can
 [record a review](/docs/bakery/next/reference/core/rules/compliance-report/#record-a-review)
 with its evidence digest and a reason. Commit the review with the project.
 If the evidence changes, the old review stops clearing the error. A
 `stale-review` finding identifies the decision to revisit.
 
+Once you have reviewed the remaining gaps, add `unknown-license = "error"`
+and `missing-source = "error"` to the policy to enforce both checks.
+
 ## Verify the Release Offline
 
 Retain the complete release directory. Store an authenticated copy of its
-`manifest.json` separately. On a machine with the matching Bakery image
-available locally, compare the manifest with that trusted copy before
-running the checker.
+`manifest.json` separately. Anyone who can replace both the manifest and
+the artifacts can change the verification result. On the offline machine,
+[select the original Bakery image](/docs/bakery/next/advanced/build-inputs/#rebuild-or-verify-a-release-offline)
+from local storage. The launcher skips the image pull for `check-release`.
+If the original tag is unavailable, set `RUGIX_BAKERY_IMAGE` to the local
+image ID. Compare the manifest with the trusted copy before running the checker.
 
 ```shell
 cmp /trusted/device/manifest.json build/device/manifest.json &&
