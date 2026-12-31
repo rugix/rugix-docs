@@ -20,7 +20,7 @@ export RUGIX_BAKERY_IMAGE=ghcr.io/rugix/rugix-bakery:branch-main
 ./run-bakery help check-release
 ```
 
-For releases, [pin the image by digest](/docs/bakery/next/advanced/build-inputs/#lock-a-project)
+For releases, [pin the image by digest](/docs/bakery/next/advanced/build-inputs/#prepare-a-fresh-ci-runner)
 so you can use the same version for verification.
 
 For an existing Debian or Raspberry Pi OS system named `device`, add this table
@@ -98,7 +98,8 @@ separately.
 
 Findings start as warnings. Once you have investigated the first report,
 choose which unresolved findings should fail CI. For example, require an
-owner for every executable.
+owner for executables and shared libraries in the scanned root filesystem.
+Boot, firmware and configuration files have a separate check, `unowned-firmware`.
 
 ```toml title="rugix-bakery.toml"
 [systems.device.compliance.policy]
@@ -129,11 +130,16 @@ and `missing-source = "error"` to the policy to enforce both checks.
 
 Retain the complete release directory. Store an authenticated copy of its
 `manifest.json` separately. Anyone who can replace both the manifest and
-the artifacts can change the verification result. On the offline machine,
-[select the original Bakery image](/docs/bakery/next/advanced/build-inputs/#rebuild-or-verify-a-release-offline)
-from local storage. The launcher skips the image pull for `check-release`.
-If the original tag is unavailable, set `RUGIX_BAKERY_IMAGE` to the local
-image ID. Compare the manifest with the trusted copy before running the checker.
+the artifacts can change the verification result.
+
+Save the launcher and the Bakery container image used for the build. Use
+your container runtime's `save` and `load` commands to transfer the image
+to the offline machine. If you kept a private input archive, you can also
+[recover the image from that archive](/docs/bakery/next/advanced/build-inputs/#select-the-original-bakery-image).
+
+Set `RUGIX_BAKERY_IMAGE` to the local image ID. The launcher skips the
+image pull for `check-release`. Compare the manifest with the trusted copy
+before running the checker.
 
 ```shell
 cmp /trusted/device/manifest.json build/device/manifest.json &&
@@ -141,6 +147,9 @@ cmp /trusted/device/manifest.json build/device/manifest.json &&
 ```
 
 Bakery checks the recorded output digests and the files inside `sources.tar`,
-then repeats the checks using the saved policy. To rebuild the system and
+then repeats the checks using the saved policy. An unresolved policy error
+still causes a nonzero exit status even if every digest matches.
+
+To rebuild the system and
 compare the new artifacts with the original release, keep a separate
 [private input archive](/docs/bakery/next/advanced/build-inputs/).

@@ -105,9 +105,10 @@ files before sharing the archive.
 Check packages installed with `pip` or `npm` and files from board support
 packages separately. Source collection can succeed without them. Even when
 Syft identifies an undeclared package, Bakery needs a declaration to locate
-its source. Enable [release compliance](/docs/bakery/next/compliance/) to
-see these gaps and set `missing-source = "error"` in the policy to fail CI
-on unresolved findings.
+its source. In the [release report](/docs/bakery/next/compliance/), look
+for `missing-source` on identified components and `unowned-firmware` or
+`unowned-executable` on files with no owner. An ordinary data file may
+trigger none of these checks.
 
 See the [`core/debian-sources` rule](/docs/bakery/next/reference/core/rules/debian-sources) for the layout of the archive, the format of the manifest, and the locations where Rugix Bakery looks for sources.
 

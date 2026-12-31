@@ -35,22 +35,44 @@ jobs:
 
 ### Retain Release Evidence
 
-If you enable [release compliance](/docs/bakery/next/compliance/) for
-`customized`, add this step after the build. It preserves the release
-directory even when a policy check fails, so you can open `compliance.html`
-and verify the evidence offline.
+For a system with [release compliance](/docs/bakery/next/compliance/)
+enabled, keep the reports even when the policy check fails. The release
+directory can contain source code and build material. Use the following
+steps only if everyone who can download workflow artifacts may see those files.
+
+Add these steps after the build of `customized`. Archive the directory before
+uploading it to preserve hidden files, symbolic links and file permissions.
 
 ```yaml
+- name: Archive release for review
+  id: archive
+  if: ${{ !cancelled() && hashFiles('build/customized/compliance.json') != '' }}
+  run: |
+    tar --acls --xattrs --selinux --numeric-owner --sparse \
+      -cf customized.tar build/customized
+
 - name: Save release for review
-  if: ${{ !cancelled() }}
+  if: ${{ !cancelled() && steps.archive.outcome == 'success' }}
   uses: actions/upload-artifact@v4
   with:
     name: customized-review
-    path: build/customized/
+    path: customized.tar
 ```
 
-Keep access to this artifact restricted to reviewers. It can contain source
-code and build material. Store a trusted copy of `manifest.json` separately.
+Store an authenticated copy of `build/customized/manifest.json` separately.
+After downloading and unpacking the workflow artifact, extract the trusted
+archive in a clean project directory with GNU tar.
+
+```shell
+tar --acls --xattrs --xattrs-include='*' --selinux --numeric-owner -xpf customized.tar
+```
+
+Open `build/customized/compliance.html` to review the findings. For
+[offline verification](/docs/bakery/next/compliance/#verify-the-release-offline),
+use `customized` in place of `device`. If you publish custom directory outputs,
+restore them on a filesystem and with a user mapping that preserve the original
+owners, permissions and extended attributes. Bakery includes this metadata in
+directory digests.
 
 ## GitLab CI/CD
 
