@@ -27,6 +27,7 @@ This does not replace testing. It encodes known constraints so obviously wrong u
 A component has:
 
 - an `id`,
+- an optional `owner`, which names the contributor of the component, such as `rugix.system` for the system image,
 - an optional `version`,
 - optional `provides`,
 - optional `claims`,
@@ -41,60 +42,69 @@ A **requirement** is a selector that must match at least one provided capability
 
 A **conflict** is a selector that must not match any provided capability.
 
-Each component also implicitly provides a capability with its own component ID and version. For example, a component with `id = "system.edge-os"` and `version = "5.2.0"` implicitly provides the capability `system.edge-os` at version `5.2.0`.
+Each component is declared in a JSON file. The [System Runtime Specification](../../reference/system-runtime/components) defines the format and how components are checked, so other tools can read the same files as Rugix Ctrl.
+
+Each component also implicitly provides a capability with its own component ID and version. For example, a component with the ID `system.edge-os` and the version `5.2.0` implicitly provides the capability `system.edge-os` at version `5.2.0`.
 
 A component set is consistent when:
 
 - no two components have the same component ID,
 - no two components claim the same claim ID,
 - every requirement selector matches at least one provided capability,
-- no conflict selector matches any provided capability.
+- no conflict selector matches any provided capability,
+- no declaration was skipped because of an error.
 
 Claims do not satisfy requirements. If another component should be able to depend on the resource or discover a service, publish a separate capability in `provides`.
 
 Selectors match by capability ID first. A selector may include either `version` or `value`. A version selector requires a matching capability version, while a value selector requires an exact value match.
 
-## Installed Component Sources
+## Installed Components
 
-`rugix-ctrl components` loads component declarations from TOML or JSON files. Each file contains one component declaration. Directories are scanned recursively, and files are processed in path order.
+Before Rugix Ctrl can check an update, it needs to know the components that are already installed. The system image, the device, and services declare theirs in the [standard directories](../../reference/system-runtime/discovery#directory-layout) of the System Runtime Specification. Select these directories as the component source in the configuration of Rugix Ctrl:
 
-Rugix Ctrl currently loads components from:
-
-| Source kind | Path                                                  | Intended use                                                                     |
-| ----------- | ----------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `System`    | `/usr/lib/rugix/components`                           | Metadata installed as part of the immutable system image.                        |
-| `Local`     | `/etc/rugix/components`                               | Persistent local or admin-provided metadata, such as provisioned hardware facts. |
-| `Runtime`   | `/run/rugix/components`                               | Metadata generated at boot or runtime.                                           |
-| `App`       | `.rugix/components` inside each active app generation | Metadata owned by active Rugix Apps.                                             |
-| `Synthetic` | `rugix:synthetic`                                     | Facts synthesized by Rugix Ctrl itself.                                          |
-
-Missing component roots are ignored. If a root exists but is not a directory, cannot be read, or contains an invalid component file, Rugix Ctrl reports an error.
-
-Component declarations accept unknown fields, so declarations written for newer versions of Rugix Ctrl still load. Rugix Ctrl logs a warning that names the unknown fields. Capabilities and selectors must not specify both `version` and `value`.
-
-Only active app generations contribute app-owned components. Inactive app generations do not affect compatibility checks.
-
-## Synthetic Facts
-
-Rugix Ctrl currently adds one synthetic component:
-
-```toml
-id = "rugix.host"
-
-[[provides]]
-id = "host.arch"
-value = "aarch64"
-
-[[provides]]
-id = "rugix.ctrl"
-version = "1.3.0"
+```toml title="/etc/rugix/ctrl.toml"
+[compatibility]
+source = "system-runtime"
 ```
 
-`host.arch` is the architecture Rugix Ctrl was built for, using Rust's target architecture name such as `x86_64` or `aarch64`.
+:::caution
+Without this setting, Rugix Ctrl ignores the standard directories and reads its own directories, which are deprecated. If your system already declares components there, see [Migrating from Earlier Component Directories](#migrating-from-earlier-component-directories).
+:::
 
-`rugix.ctrl` uses Rugix's `RUGIX_GIT_VERSION`. If the value can be parsed as a Rugix component version, it is exposed as a versioned capability. If it cannot be parsed, for example when the local build reports `unknown`, it is exposed as a value capability instead.
+Rugix Ctrl then combines the components from the following locations:
 
-Rugix Ctrl intentionally does not synthesize hardware revision facts. Hardware model, board revision, provisioned peripherals, or customer-specific capabilities should come from `/etc/rugix/components` or `/run/rugix/components`.
+| Source kind | Path                                                  | Intended use                                                             |
+| ----------- | ----------------------------------------------------- | ------------------------------------------------------------------------ |
+| `System`    | `/usr/lib/system-runtime/components`                  | Components of the system image.                                          |
+| `Local`     | `/etc/system-runtime/components`                      | Facts about the device that persist, such as its provisioned hardware.   |
+| `Runtime`   | `/run/system-runtime/components`                      | Facts that a service detects at boot or runtime.                         |
+| `App`       | `.rugix/components` inside each active app generation | Components of active Rugix Apps. Inactive generations have no influence. |
+
+[Directory configurations](../../reference/system-runtime/discovery#adding-directories) can add further directories. The source kind of their files depends on the location: `System` below `/usr`, `Runtime` below `/run`, and `Local` everywhere else. It determines which components a [system update replaces](#system-update-checks). Rugix Ctrl always reads the components of apps itself, so they count once even if a directory configuration adds them for other tools.
+
+A device can override a component of the system image, for example, to adapt a requirement. To do so, place a declaration with the same `id` and the same `owner` in `/etc/system-runtime/components` or `/run/system-runtime/components`. If the declaration of the image has no `owner`, omit it from the override as well. Two components with the same ID and different owners are duplicates and make the components inconsistent.
+
+If a file or directory cannot be used, for example, because a file contains invalid JSON, Rugix Ctrl skips it and reports the error with the result of the check. The skipped components could have declared a requirement or conflict, so the components count as inconsistent until the problem is fixed or an update replaces the file. This does not apply to the components of apps. Rugix Ctrl validates them when it installs an app, so an invalid file in an active generation makes every check fail.
+
+### Declaring Host Facts
+
+Bundles often depend on the CPU architecture of the device or on a version of Rugix Ctrl. To let them require these facts, declare a component for the host:
+
+```json title="/etc/system-runtime/components/rugix-host.json"
+{
+  "id": "rugix.host",
+  "provides": [
+    { "id": "host.arch", "value": "aarch64" },
+    { "id": "rugix.ctrl", "version": "1.6.0" }
+  ]
+}
+```
+
+Include this file in every system image, in `/etc` rather than `/usr/lib`. For the check of a full system update, Rugix Ctrl replaces the components below `/usr` with those that the bundle declares, and keeps the ones in `/etc`. A bundle that requires `host.arch` or `rugix.ctrl` is therefore compared with the running system that installs it, and a bundle for another architecture is rejected. For the same reason, do not add this component to the `components/` directory of the bundle.
+
+Generate the file when you build the image, so that it contains the version of Rugix Ctrl that the image ships. `rugix-ctrl --version` prints this version with a leading `v`, which you need to remove. If the rest does not follow the [version syntax](#versions), as with some development builds, use `value` instead of `version`. An invalid version would make the whole declaration unusable. You can choose the names of architectures freely, as long as your bundles use the same ones. The NixOS module of Rugix generates this file if you select the component source in `services.rugix.ctrlSettings`.
+
+Declare other hardware facts in the same way, such as the model and revision of the board or its peripherals. Use `/etc/system-runtime/components` for facts that are provisioned once and `/run/system-runtime/components` for facts that a service detects at boot.
 
 ## Bundle Components
 
@@ -106,10 +116,10 @@ BUNDLE_DIR/
   payloads/
     system.ext4
   components/
-    system.toml
+    system.json
 ```
 
-When `rugix-bundler bundle` packs the bundle, it embeds those files into an optional `components` section in the bundle header. Only `.toml` and `.json` files are accepted. Paths must be relative, regular files, and must not be symlinks.
+When `rugix-bundler bundle` packs the bundle, it embeds those files into an optional `components` section in the bundle header. Every file must be a regular file. Symlinks are rejected. Rugix Bundler also accepts TOML files, but this format is deprecated and causes a warning.
 
 The `components` section is optional so bundles without compatibility metadata remain valid.
 
@@ -122,9 +132,9 @@ For a full system update, Rugix Ctrl builds a candidate component set as:
 - all currently installed components except source kind `System`,
 - plus the components declared by the bundle.
 
-This means the comparison uses the local, runtime, app, and synthetic facts from the device that is actually running the update. Rugix Ctrl does not maintain separate remembered state for previous system updates.
+This means the comparison uses the facts and apps of the device that is actually running the update. Rugix Ctrl does not maintain separate remembered state for previous system updates. If the device overrides a component of the system image, the override also takes the place of the component in the bundle.
 
-The installed system image should still contain the same system component files under `/usr/lib/rugix/components`. The bundle-declared files are used for the pre-install check; after the new system boots, future checks use what is actually installed in `/usr/lib/rugix/components`.
+The bundle must declare all components of the source kind `System` that the new image contains, including those in further directories below `/usr`. Otherwise, the check misses what they provide and require. Rugix Ctrl uses the declarations of the bundle before the installation. After the new system boots, future checks use the files of the image.
 
 For an incremental update with component metadata, Rugix Ctrl replaces only installed components whose component IDs are declared by the bundle:
 
@@ -150,7 +160,7 @@ On successful installation, Rugix Ctrl writes the bundle-declared component file
 
 If an app bundle declares components, those files are still validated and persisted even when `--skip-compatibility-check` is used. The skip flag bypasses the consistency decision, not metadata installation.
 
-If an app bundle does not declare components, Rugix Ctrl still checks the candidate set with the touched apps' currently active components removed. This catches updates from an app generation that provided capabilities to a new generation that provides none.
+If an app bundle does not declare components, Rugix Ctrl still checks the candidate set with the touched apps' currently active components removed, unless `compatibility.require-bundle-components` is set to `true`. With this setting, it rejects the bundle. The check catches updates from an app generation that provided capabilities to a new generation that provides none.
 
 Other app lifecycle commands are checked as well:
 
@@ -163,96 +173,55 @@ Other app lifecycle commands are checked as well:
 
 ## Examples
 
-A device-specific hardware declaration can live in `/etc/rugix/components/hardware.toml`:
+A device can declare its hardware in `/etc/system-runtime/components`:
 
-```toml title="/etc/rugix/components/hardware.toml"
-id = "hardware.local"
-
-[[provides]]
-id = "hardware.edge-gateway"
-version = "2.1.0"
-
-[[provides]]
-id = "hardware.revision"
-value = "rev-b"
+```json title="/etc/system-runtime/components/hardware.json"
+{
+  "id": "hardware.local",
+  "provides": [
+    { "id": "hardware.edge-gateway", "version": "2.1.0" },
+    { "id": "hardware.revision", "value": "rev-b" }
+  ]
+}
 ```
 
-A system image can ship `/usr/lib/rugix/components/system.toml` and include the same file in the bundle's top-level `components/` directory:
+A system image can ship `/usr/lib/system-runtime/components/system.json` and include the same file in the bundle's top-level `components/` directory:
 
-```toml title="components/system.toml"
-id = "system.edge-os"
-version = "5.2.0"
-
-[[requires]]
-id = "hardware.edge-gateway"
-version = ">=2,<3"
-
-[[requires]]
-id = "host.arch"
-value = "aarch64"
+```json title="components/system.json"
+{
+  "id": "system.edge-os",
+  "owner": "rugix.system",
+  "version": "5.2.0",
+  "requires": [
+    { "id": "hardware.edge-gateway", "version": ">=2,<3" },
+    { "id": "host.arch", "value": "aarch64" }
+  ]
+}
 ```
 
-An app bundle can declare its requirements in `components/app.toml`:
+An app bundle can declare its requirements in `components/app.json`. This app requires the operating system from the previous example and Docker Compose. The system image needs to declare the version of Docker Compose that it ships as the capability `runtime.docker-compose`, for example, in a component of its own:
 
-```toml title="components/app.toml"
-id = "app.analytics"
-version = "1.4.0"
-
-[[claims]]
-id = "network.tcp.8080"
-
-[[requires]]
-id = "system.edge-os"
-version = ">=5"
-
-[[requires]]
-id = "runtime.docker-compose"
-version = ">=2.20"
+```json title="components/app.json"
+{
+  "id": "app.analytics",
+  "owner": "rugix.apps.analytics",
+  "version": "1.4.0",
+  "claims": [{ "id": "network.tcp.8080" }],
+  "requires": [
+    { "id": "system.edge-os", "version": ">=5" },
+    { "id": "runtime.docker-compose", "version": ">=2.20" }
+  ]
+}
 ```
 
-Runtime discovery can write files to `/run/rugix/components`. For example, a boot-time probe could publish a capability only when a TPM is present and provisioned:
+A service can publish what it detects in `/run/system-runtime/components`. For example, a probe at boot could publish a capability only when a TPM is present and provisioned:
 
-```toml title="/run/rugix/components/tpm.toml"
-id = "hardware.tpm"
-
-[[provides]]
-id = "hardware.tpm.provisioned"
-value = "true"
+```json title="/run/system-runtime/components/tpm.json"
+{
+  "id": "hardware.tpm",
+  "provides": [{ "id": "hardware.tpm.provisioned", "value": "true" }]
+}
 ```
-
-### Preventing System Downgrades
-
-:::tip
-Use [rollback protection](../rollback-protection) to set minimum versions for full system, incremental, and app updates. Use component requirements to check capabilities that a version number cannot express.
-:::
-
-For full system updates, a local component can require a minimum OS version. For example, declare the OS version in each bundle's `components/os.toml` and install the same file in the system image at `/usr/lib/rugix/components/os.toml`:
-
-```toml title="components/os.toml"
-id = "system.my-os"
-version = "3.2.0"
-```
-
-On the device, add a separate policy component:
-
-```toml title="/etc/rugix/components/minimum-os.toml"
-id = "policy.minimum-os"
-
-[[requires]]
-id = "system.my-os"
-version = ">=3.2.0"
-```
-
-Require bundle component metadata in the Rugix Ctrl configuration so bundles without metadata cannot bypass the requirement:
-
-```toml title="/etc/rugix/ctrl.toml"
-[compatibility]
-require-bundle-components = true
-```
-
-During a full system update, Rugix Ctrl retains the local policy component and replaces the installed system components with the bundle's declarations. For example, this policy rejects OS version `3.1.9` and accepts `3.2.0` or `3.3.0`. It also rejects bundles without the required OS capability or without component metadata. Version requirements follow the [version comparison rules](#versions) below.
-
-Protect the policy file and Rugix Ctrl configuration against unauthorized changes and keep them present after reboot, either in each new image or through configured persistent state. Raise the required version explicitly when advancing the floor; committing an update does not advance it automatically. `--skip-compatibility-check` remains an explicit operator override.
 
 ## Versions
 
@@ -272,13 +241,11 @@ A comparator's version without a prerelease refers to a _line_ of versions: all 
 
 Examples:
 
-```toml
-version = ">=5,<6"
-version = "5.*"
-version = "!=5.2.0"
-version = "2026.05.12"
-version = "*"
-```
+- `>=5,<6`
+- `5.*`
+- `!=5.2.0`
+- `2026.05.12`
+- `*`
 
 ## Inspecting Components
 
@@ -304,18 +271,21 @@ rugix-ctrl components check
 
 `components check` always prints a JSON report when component metadata can be loaded. It uses the following exit codes:
 
-| Exit code | Meaning                                                            |
-| --------- | ------------------------------------------------------------------ |
-| `0`       | The component set is consistent.                                   |
-| `1`       | The component set was loaded, but consistency problems were found. |
-| `2`       | Component metadata could not be loaded or the report failed.       |
+| Exit code | Meaning                                                      |
+| --------- | ------------------------------------------------------------ |
+| `0`       | The component set is consistent.                             |
+| `1`       | The component set is inconsistent, or a file was skipped.    |
+| `2`       | Component metadata could not be loaded or the report failed. |
 
 The JSON report includes:
 
 - the scanned `roots`,
 - the loaded `components` with their source,
 - a `consistent` boolean for `components check`,
-- a `problems` array for duplicate component IDs, unsatisfied requirements, and conflicts.
+- a `problems` array for duplicate component IDs, duplicate claims, unsatisfied requirements, and conflicts,
+- a `diagnostics` array, if there are any, with files that were skipped (`Error`) and other findings that do not affect consistency (`Warning`).
+
+`components check` warns about component files that Rugix Ctrl ignores and about deprecated directories. It also prints all diagnostics to stderr.
 
 Source objects include the source `kind`, source `path`, and, for app-owned metadata, the app name and active generation number.
 
@@ -334,12 +304,50 @@ rugix-ctrl apps remove --skip-compatibility-check APP
 
 Use this only as an explicit operational override. Bundle verification and [rollback protection](../rollback-protection) still apply. The `--insecure-allow-downgrade` option skips the minimum version check independently.
 
+## Preventing System Downgrades
+
+To refuse older versions of the system or an app, or bundles for other products, configure [rollback protection](../rollback-protection). It compares the signed version and products of each bundle with the policy of the device. Component requirements are unsuited for this purpose, because they rely on what the components in a bundle declare about themselves, and `--skip-compatibility-check` skips them. Use them for constraints that a version of the bundle cannot express, such as a peripheral that the update needs or a runtime that an installed app needs.
+
 ## Practical Guidance
 
-Use `/usr/lib/rugix/components` for metadata that belongs to the system image itself. Include the same metadata in the bundle's top-level `components/` directory so Rugix Ctrl can check the candidate system before installing it.
+Use `/usr/lib/system-runtime/components` for metadata that belongs to the system image itself. Include the same metadata in the bundle's top-level `components/` directory so Rugix Ctrl can check the candidate system before installing it.
 
-Use `/etc/rugix/components` for facts provisioned for a specific device and intended to persist across updates, such as hardware model, board revision, or customer-specific capabilities.
+Use `/etc/system-runtime/components` for facts provisioned for a specific device and intended to persist across updates, such as hardware model, board revision, or customer-specific capabilities.
 
-Use `/run/rugix/components` for facts detected dynamically and regenerated at boot or runtime.
+Use `/run/system-runtime/components` for facts detected dynamically and regenerated at boot or runtime.
 
 Use bundle-declared components for apps. Rugix Ctrl persists them into the active app generation's `.rugix/components` directory during `rugix-ctrl apps install`.
+
+## Migrating from Earlier Component Directories
+
+Earlier versions of Rugix Ctrl read components only from directories of their own and accept TOML in addition to JSON. Rugix Ctrl still does so by default, so that existing systems keep working after an upgrade. These directories and TOML component files are deprecated. They work in all 1.x versions of Rugix Ctrl and may be removed in version 2.
+
+Rugix Ctrl reads either its earlier directories or the standard ones, never both. The setting and the declarations therefore need to change together. Prepare the following changes and ship them in one system image:
+
+1. Convert each TOML file to JSON. The names of the fields are the same in both formats. For example, with [`yq`](https://github.com/mikefarah/yq):
+
+   ```shell
+   yq -p toml -o json system.toml > system.json
+   ```
+
+2. Move the JSON files to the standard directories. Use the lowercase extension `.json`, and avoid names of files and directories that start with a dot. The standard directories ignore such files, while the earlier ones do not.
+
+   | Earlier directory           | Standard directory                   |
+   | --------------------------- | ------------------------------------ |
+   | `/usr/lib/rugix/components` | `/usr/lib/system-runtime/components` |
+   | `/etc/rugix/components`     | `/etc/system-runtime/components`     |
+   | `/run/rugix/components`     | `/run/system-runtime/components`     |
+
+   Change services that write to `/run/rugix/components` accordingly. If devices keep provisioned facts from `/etc/rugix/components` in persistent state, convert these files on each device as well, for example, with a service that runs at the first boot of the new image. Until then, the facts are missing from checks.
+
+3. [Declare the host facts](#declaring-host-facts) if any component requires `host.arch` or `rugix.ctrl`. With its earlier directories, Rugix Ctrl adds the component `rugix.host` by itself. With the standard directories, it leaves the declaration to the image, so that other tools see the same components.
+
+4. Set `source = "system-runtime"` under `[compatibility]` in `/etc/rugix/ctrl.toml`.
+
+5. Boot the image and run `rugix-ctrl components check`. It warns about files that remain in the earlier directories and about TOML files in the standard ones.
+
+The running system checks the bundle with this image before it installs it, still with the earlier directories. The components in the bundle must therefore be compatible with the declarations in `/etc/rugix/components` and `/run/rugix/components` on your devices.
+
+You can convert the components in bundles from TOML to JSON independently, because they work with both settings. Rugix Ctrl reads JSON components in bundles since version 1.3. That version rejects fields that it does not know, so omit `owner` for devices that still run it. Later versions ignore unknown fields.
+
+IDs of components, capabilities, and claims must consist of ASCII letters, digits, and punctuation, without spaces. Earlier versions accepted other characters. Rename such IDs before you upgrade Rugix Ctrl, even if you keep the earlier directories.

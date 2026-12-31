@@ -45,7 +45,11 @@ For example, an app that requires Docker Compose `>=2.20.3,<3` and serves its da
 
 ## Candidate Compositions
 
-To find problems before they occur, compatibility checking can evaluate a _candidate composition_: the composition that would result from replacing the components of one or more contributors, such as the system image or an app. A candidate composition is built from the current composition:
+To find problems before they occur, compatibility checking can evaluate a _candidate composition_: the composition that would result from replacing the components of one or more contributors, such as the system image or an app. A candidate composition is built from the current composition by removing declarations and appending those of the update. The declarations to remove can be selected by owner or by file.
+
+### Replacing by Owner
+
+A tool can select the declarations to remove by the contributors that the update replaces. This works wherever the declarations are available, for example, on a fleet-management server that checks an update before it sends the update to a device:
 
 1. Remove all declarations whose owners match the contributors being replaced.
 2. Append the new declarations in the order the update supplies them. The checker skips any new declaration whose owner is missing or is not being replaced and adds an `Error` diagnostic.
@@ -55,6 +59,14 @@ The candidate carries forward the current diagnostics and adds any diagnostics a
 Each declaration names its contributor in `owner`, an opaque string compared exactly, such as `rugix.system` for the system image or `rugix.apps.telemetry` for an app (see [Owners](../#owners)). Declarations without an owner are never removed. This suits facts about the device itself, which come from components that are neither part of the system image nor of an app. For example, a hardware identification service can read the board revision at boot and publish it in [`/run/system-runtime/components`](../discovery#directory-layout) without an owner, because no update replaces the hardware. Conversely, a declaration that should be replaceable needs an owner: if an installed declaration has no owner and its replacement has the same ID, the candidate contains both, and compatibility checking reports a duplicate component.
 
 Removing by owner also removes components that the new version no longer ships. Keeping the other declarations is what lets the check find problems: the requirements of installed apps still apply to a new system image. A new version of an app replaces the declarations owned by the app, and a new app only adds declarations. Where the declarations of the replacement come from is up to the tool. An update controller, for example, might take them from metadata included in an update bundle.
+
+### Replacing by File
+
+A tool that installs an update on the device knows which files the update replaces. For example, a new system image replaces everything below `/usr`. Such a tool can remove the declarations that were read from these files, whatever their owners are. This covers images that combine software from several contributors, whose owners the tool may not know. Rugix Ctrl builds the candidate composition of a full system update or an app update this way for its [compatibility checks](../../../updates/compatibility). For an incremental update, it replaces the components whose IDs the update declares.
+
+New declarations then need no particular owner. If a remaining declaration [overrides](../discovery#reading-records) a new one, such as a file in `/etc` with the same ID and owner, the candidate only contains the override. Diagnostics about the replaced files are dropped, so an update can repair a system whose image contains an invalid declaration.
+
+The paths in a [runtime snapshot](../discovery#sending-health-to-another-system) only inform readers about where a record came from. Use owners to build a candidate composition from a snapshot.
 
 ## Reference
 
