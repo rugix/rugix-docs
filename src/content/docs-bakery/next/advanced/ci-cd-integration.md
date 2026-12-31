@@ -42,6 +42,8 @@ steps only if everyone who can download workflow artifacts may see those files.
 
 Add these steps after the build of `customized`. Archive the directory before
 uploading it to preserve hidden files, symbolic links and file permissions.
+The archive step needs read access to every published file, including files
+owned by root inside directory outputs.
 
 ```yaml
 - name: Archive release for review
@@ -62,6 +64,7 @@ uploading it to preserve hidden files, symbolic links and file permissions.
 During the build job, save an authenticated copy of
 `build/customized/manifest.json` separately. Anyone who can replace the
 workflow artifact must have no write access to this copy.
+
 Download the artifact from the expected workflow run and verify its origin
 before extracting it. Unpack the workflow artifact and extract the tar
 archive in a clean project directory with GNU tar. Use a filesystem and

@@ -4,12 +4,11 @@ description: Generate SPDX and CycloneDX inventories for factory images and upda
 order: 90
 ---
 
-A software bill of materials (SBOM) lists the software in a release. You can
-use a vulnerability scanner such as [Grype](https://github.com/anchore/grype)
-to find releases that include an affected version of a library.
-If you maintain technical documentation for the EU Cyber Resilience Act,
-keep each SBOM with the release it describes so you can trace a newly
-disclosed vulnerability to the affected releases.
+A software bill of materials (SBOM) lists the software in a release.
+Keep each SBOM with the release it describes, for example as part of your
+technical documentation for the EU Cyber Resilience Act. When someone
+discloses a vulnerability in a library, you can scan the saved SBOMs with
+[Grype](https://github.com/anchore/grype) to identify affected releases.
 
 By default, the predefined pipeline uses [Syft](https://github.com/anchore/syft)
 to scan the root filesystem. A full build of a system named `device` writes
